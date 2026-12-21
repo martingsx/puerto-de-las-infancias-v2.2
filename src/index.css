@@ -6,10 +6,35 @@
   html {
     scroll-behavior: smooth;
     font-family: 'Poppins', sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     overflow-x: hidden;
+  }
+}
+
+@layer utilities {
+  .bg-carnival-dots {
+    background-image: radial-gradient(rgba(94, 30, 116, 0.08) 1.25px, transparent 1.25px);
+    background-size: 22px 22px;
+  }
+
+  .dark .bg-carnival-dots {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.25px, transparent 1.25px);
+    background-size: 22px 22px;
+  }
+
+  .glass-surface {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .dark .glass-surface {
+    background: rgba(43, 10, 56, 0.84);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 }
 
@@ -26,16 +51,16 @@
   }
 }
 
-/* Holo Card iridescent sheen & glare */
+/* Refined Holo Card iridescent sheen & specular glare */
 .holo-sheen {
   background-image: linear-gradient(
     var(--holo-angle, 115deg),
-    transparent 12%,
-    rgba(255, 0, 150, 0.42) 28%,
-    rgba(250, 187, 11, 0.45) 44%,
-    rgba(26, 163, 232, 0.45) 60%,
-    rgba(138, 43, 226, 0.42) 76%,
-    transparent 90%
+    transparent 15%,
+    rgba(218, 15, 132, 0.28) 32%,
+    rgba(250, 187, 11, 0.3) 48%,
+    rgba(26, 163, 232, 0.28) 64%,
+    rgba(94, 30, 116, 0.28) 80%,
+    transparent 92%
   );
   background-size: 200% 200%;
   background-position: var(--mx, 50%) var(--my, 50%);
@@ -45,10 +70,9 @@
 .holo-glare {
   background: radial-gradient(
     circle at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, 0.65) 0%,
-    rgba(255, 255, 255, 0.18) 32%,
-    transparent 65%
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.12) 34%,
+    transparent 68%
   );
   mix-blend-mode: overlay;
 }
-

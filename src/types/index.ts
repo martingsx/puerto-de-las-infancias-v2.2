@@ -2,11 +2,19 @@ export type PageId = 'home' | 'mapa' | 'cine4d';
 
 export type ActiveModalType =
   | null
+  | 'carrusel'
   | 'dinosaurios'
+  | 'juegos'
+  | 'comidas'
   | 'consejos'
   | 'horarios'
   | 'contacto'
   | 'terminos';
+
+export interface NavigateOptions {
+  pinId?: string;
+  sectionId?: string;
+}
 
 export type MapPinCategory = 'juegos' | 'servicios' | 'gastronomia';
 

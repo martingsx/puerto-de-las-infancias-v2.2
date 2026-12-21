@@ -1,19 +1,18 @@
-import type { ActiveModalType, PageId } from '../types';
+import { Clock, ExternalLink, MapPin } from 'lucide-react';
+import type { ActiveModalType, NavigateOptions, PageId } from '../types';
 import { PuertoLogo } from './PuertoLogo';
 
 interface FooterProps {
-  onNavigate: (page: PageId) => void;
+  onNavigate: (page: PageId, options?: NavigateOptions) => void;
   onOpenModal: (modal: ActiveModalType) => void;
 }
 
-export function Footer({ onNavigate, onOpenModal }: FooterProps) {
-  const scrollToTop = () => {
-    onNavigate('home');
-  };
+const CURRENT_YEAR = new Date().getFullYear();
 
+export function Footer({ onNavigate, onOpenModal }: FooterProps) {
   return (
-    <footer className="relative bg-white dark:bg-puerto-purple pt-6 sm:pt-12 transition-colors duration-300">
-      {/* Smooth Organic Wave on Mobile + Double-Crest Wave on Desktop */}
+    <footer className="relative bg-white dark:bg-puerto-purple pt-4 sm:pt-8 transition-colors duration-300">
+      {/* Signature Organic Carnival Wave Transition */}
       <div aria-hidden="true" className="w-full overflow-hidden leading-none -mb-[1px]">
         <svg
           viewBox="0 0 600 44"
@@ -27,7 +26,7 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
         </svg>
         <svg
           viewBox="0 0 1440 66"
-          className="hidden sm:block w-full h-[52px]"
+          className="hidden sm:block w-full h-[50px]"
           preserveAspectRatio="none"
         >
           <path
@@ -38,102 +37,204 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
       </div>
 
       {/* Main Purple Footer Body */}
-      <div className="bg-puerto-purple dark:bg-puerto-purple-deep text-white pb-5 sm:pb-7 pt-2 transition-colors duration-300">
-        <div className="mx-auto max-w-[1280px] xl:max-w-[1340px] px-4 sm:px-8">
-          {/* Single Horizontal Row on Both Mobile & Desktop (Logo Left, Icons Right) */}
-          <div className="flex flex-row items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={scrollToTop}
-              aria-label="Puerto de las Infancias - Volver arriba"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-puerto-yellow rounded-xl transition-transform hover:scale-105 shrink-0"
-            >
-              <PuertoLogo color="#FFFFFF" className="w-[82px] sm:w-[116px] h-auto" />
-            </button>
-
-            {/* Social & Location Icons: Instagram + Google Maps */}
-            <div className="flex items-center gap-3 sm:gap-4">
-              <a
-                href="https://www.instagram.com/puertodelasinfancias/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram de Puerto de las Infancias"
-                className="hover:opacity-80 hover:scale-105 transition-all"
+      <div className="bg-puerto-purple dark:bg-puerto-purple-deep text-white pt-6 pb-8 transition-colors duration-300">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-white/15">
+            {/* Brand Column */}
+            <div className="lg:col-span-4 space-y-3.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                aria-label="Puerto de las Infancias - Volver al inicio"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-puerto-yellow rounded-xl transition-transform hover:scale-105 inline-block"
               >
-                <svg
-                  viewBox="0 0 40 40"
-                  fill="none"
-                  aria-hidden="true"
-                  className="w-8 h-8 sm:w-10 sm:h-10"
-                >
-                  <rect
-                    x="4"
-                    y="4"
-                    width="32"
-                    height="32"
-                    rx="9"
-                    stroke="#FFFFFF"
-                    strokeWidth="2.4"
-                  />
-                  <circle cx="20" cy="20" r="7" stroke="#FFFFFF" strokeWidth="2.4" />
-                  <circle cx="29" cy="11" r="1.8" fill="#FFFFFF" />
-                </svg>
-              </a>
+                <PuertoLogo color="#FFFFFF" className="w-[104px] sm:w-[120px] h-auto" />
+              </button>
+              <p className="text-sm text-white/80 leading-relaxed max-w-xs">
+                El parque recreativo para toda la familia: El Gran Carrusel de tres pisos, Cine 4D
+                E-Motion, Tierra de Dinosaurios, juegos y gastronomía.
+              </p>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-puerto-yellow">
+                <Clock className="w-3.5 h-3.5" />
+                <span>Abierto hoy: 14:00 a 20:00 hs</span>
+              </div>
+            </div>
 
-              <a
-                href="https://share.google/uU6c2liykMUqEMmpB"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Ubicación en Google Maps"
-                className="hover:opacity-80 hover:scale-105 transition-all"
-              >
-                <svg
-                  viewBox="0 0 36 40"
-                  fill="none"
-                  aria-hidden="true"
-                  className="w-7 h-8 sm:w-9 sm:h-10"
+            {/* Explorar Column */}
+            <div className="lg:col-span-3 space-y-2.5">
+              <h3 className="font-display text-lg text-puerto-yellow">Explorar el Parque</h3>
+              <ul className="space-y-2 text-sm text-white/85">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('home')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Inicio
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('carrusel')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    El Gran Carrusel
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('mapa')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Mapa Interactivo
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('cine4d')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Cartelera Cine 4D
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('dinosaurios')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Tierra de Dinosaurios
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Tu Visita Column */}
+            <div className="lg:col-span-3 space-y-2.5">
+              <h3 className="font-display text-lg text-puerto-yellow">Información Útil</h3>
+              <ul className="space-y-2 text-sm text-white/85">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('horarios')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Horarios de apertura
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('consejos')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Preguntas frecuentes y consejos
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('comidas')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Patio de Comidas y Arcade
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('contacto')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Contacto
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onOpenModal('terminos')}
+                    className="hover:text-puerto-yellow transition-colors"
+                  >
+                    Términos y condiciones
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Social & Location Column */}
+            <div className="lg:col-span-2 space-y-3">
+              <h3 className="font-display text-lg text-puerto-yellow">Encontranos</h3>
+              <div className="flex flex-col gap-2.5">
+                <a
+                  href="https://www.instagram.com/puertodelasinfancias/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition-colors"
                 >
-                  <path
-                    d="M18 3.5C10.8 3.5 5 9.2 5 16.3C5 25.4 18 36.8 18 36.8C18 36.8 31 25.4 31 16.3C31 9.2 25.2 3.5 18 3.5Z"
-                    stroke="#FFFFFF"
-                    strokeWidth="2.5"
-                    strokeLinejoin="round"
-                  />
-                  <circle cx="18" cy="16" r="5" stroke="#FFFFFF" strokeWidth="2.5" />
-                </svg>
-              </a>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    aria-hidden="true"
+                    className="w-4 h-4 shrink-0"
+                  >
+                    <rect
+                      x="2.5"
+                      y="2.5"
+                      width="19"
+                      height="19"
+                      rx="5.5"
+                      stroke="#FFFFFF"
+                      strokeWidth="2"
+                    />
+                    <circle cx="12" cy="12" r="4.2" stroke="#FFFFFF" strokeWidth="2" />
+                    <circle cx="17.5" cy="6.5" r="1.2" fill="#FFFFFF" />
+                  </svg>
+                  <span>Instagram Oficial</span>
+                </a>
+
+                <a
+                  href="https://share.google/uU6c2liykMUqEMmpB"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition-colors"
+                >
+                  <MapPin className="w-4 h-4 shrink-0 text-puerto-yellow" />
+                  <span>Google Maps</span>
+                  <ExternalLink className="w-3 h-3 ml-auto opacity-75" />
+                </a>
+              </div>
             </div>
           </div>
 
-          {/* Bottom Legal / Quick Links — Fits cleanly in 1 line on mobile without dangling separators */}
-          <div className="mt-4 sm:mt-5 pt-2.5 border-t border-white/10 sm:border-t-0 flex items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-[13.5px] text-white/85 font-light">
-            <button
-              type="button"
-              onClick={() => onOpenModal('consejos')}
-              className="hover:text-white hover:underline whitespace-nowrap"
-            >
-              Preguntas frecuentes
-            </button>
-            <span aria-hidden="true" className="text-white/45">
-              |
-            </span>
-            <button
-              type="button"
-              onClick={() => onOpenModal('contacto')}
-              className="hover:text-white hover:underline whitespace-nowrap"
-            >
-              Contacto
-            </button>
-            <span aria-hidden="true" className="text-white/45">
-              |
-            </span>
-            <button
-              type="button"
-              onClick={() => onOpenModal('terminos')}
-              className="hover:text-white hover:underline whitespace-nowrap"
-            >
-              Términos y condiciones
-            </button>
+          {/* Bottom Bar */}
+          <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70">
+            <p>© {CURRENT_YEAR} Puerto de las Infancias — Parque Recreativo.</p>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => onOpenModal('consejos')}
+                className="hover:text-white hover:underline"
+              >
+                Preguntas frecuentes
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenModal('contacto')}
+                className="hover:text-white hover:underline"
+              >
+                Contacto
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenModal('terminos')}
+                className="hover:text-white hover:underline"
+              >
+                Términos y condiciones
+              </button>
+            </div>
           </div>
         </div>
       </div>

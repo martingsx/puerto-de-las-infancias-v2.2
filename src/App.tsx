@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { ExperiencesSection } from './components/ExperiencesSection';
 import { FamilyMagicBanner } from './components/FamilyMagicBanner';
@@ -10,10 +10,10 @@ import { NewsAndInfoSection } from './components/NewsAndInfoSection';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { Cine4DPage } from './pages/Cine4DPage';
 import { MapaPage } from './pages/MapaPage';
-import type { ActiveModalType, PageId } from './types';
+import type { ActiveModalType, NavigateOptions, PageId } from './types';
 
 function getPageFromHash(): PageId {
-  const hash = window.location.hash.replace('#', '');
+  const hash = window.location.hash.replace('#', '').split('?')[0];
   if (hash === 'mapa') return 'mapa';
   if (hash === 'cine4d') return 'cine4d';
   return 'home';
@@ -22,6 +22,7 @@ function getPageFromHash(): PageId {
 export function App() {
   const [currentPage, setCurrentPage] = useState<PageId>(getPageFromHash);
   const [activeModal, setActiveModal] = useState<ActiveModalType>(null);
+  const [initialMapPinId, setInitialMapPinId] = useState<string | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       return localStorage.getItem('puerto-night-mode') === 'dark';
@@ -50,15 +51,32 @@ export function App() {
     }
   }, [isDark]);
 
-  const navigate = (page: PageId) => {
+  const navigate = useCallback((page: PageId, options?: NavigateOptions) => {
+    if (options?.pinId !== undefined) {
+      setInitialMapPinId(options.pinId || null);
+    } else if (page === 'mapa') {
+      setInitialMapPinId(null);
+    }
+
     setCurrentPage(page);
+
     if (page === 'home') {
       history.replaceState(null, '', window.location.pathname);
     } else {
       window.location.hash = page;
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+
+    if (options?.sectionId) {
+      setTimeout(() => {
+        const el = document.getElementById(options.sectionId!);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 90);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   const toggleTheme = () => setIsDark((prev) => !prev);
 
@@ -76,14 +94,21 @@ export function App() {
         <main className="flex-1">
           {currentPage === 'home' && (
             <>
-              <HeroSection />
+              <HeroSection onNavigate={navigate} onOpenModal={setActiveModal} />
               <ExperiencesSection onNavigate={navigate} onOpenModal={setActiveModal} />
-              <FamilyMagicBanner onNavigate={navigate} />
+              <FamilyMagicBanner onNavigate={navigate} onOpenModal={setActiveModal} />
               <NewsAndInfoSection onNavigate={navigate} onOpenModal={setActiveModal} />
             </>
           )}
-          {currentPage === 'mapa' && <MapaPage />}
-          {currentPage === 'cine4d' && <Cine4DPage />}
+          {currentPage === 'mapa' && (
+            <MapaPage
+              key={initialMapPinId ?? 'mapa-all'}
+              initialPinId={initialMapPinId}
+              onNavigate={navigate}
+              onOpenModal={setActiveModal}
+            />
+          )}
+          {currentPage === 'cine4d' && <Cine4DPage onNavigate={navigate} />}
         </main>
 
         <Footer onNavigate={navigate} onOpenModal={setActiveModal} />
@@ -94,6 +119,10 @@ export function App() {
           key={activeModal ?? 'closed'}
           activeModal={activeModal}
           onClose={() => setActiveModal(null)}
+          onNavigate={(page, options) => {
+            setActiveModal(null);
+            navigate(page, options);
+          }}
         />
       </div>
     </MotionConfig>
