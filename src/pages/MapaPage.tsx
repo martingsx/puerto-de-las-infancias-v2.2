@@ -15,9 +15,11 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import mapIllustrated from '../assets/map-illustrated.jpg';
+import mapIllustrated from '../assets/Mapa.webp';
 import mascotWave from '../assets/personajes-iconos/image 490.png';
 import yellowPinIcon from '../assets/personajes-iconos/Vector2.png';
+import { MapPinIcon } from '../components/MapPinIcon';
+import { PARK_ADDRESS, PARK_MAPS_URL } from '../components/Navbar';
 import { MAP_PINS, MAP_REFERENCES } from '../data/mapData';
 import type {
   ActiveModalType,
@@ -37,7 +39,7 @@ interface MapaPageProps {
 
 const FILTER_TABS: { id: FilterValue; label: string }[] = [
   { id: 'todos', label: 'Todos' },
-  { id: 'juegos', label: 'Juegos y Atracciones' },
+  { id: 'juegos', label: 'Atracciones y Juegos' },
   { id: 'servicios', label: 'Servicios y Cine 4D' },
   { id: 'gastronomia', label: 'Gastronomía' },
 ];
@@ -57,21 +59,21 @@ function getCategoryColorClasses(category: MapPinCategory) {
   if (category === 'juegos') {
     return {
       pin: 'bg-puerto-magenta text-white',
-      dot: 'bg-puerto-magenta',
-      badge: 'bg-puerto-magenta/12 text-puerto-magenta dark:bg-puerto-magenta/30 dark:text-white',
+      badge: 'bg-puerto-magenta/15 text-puerto-magenta dark:bg-puerto-magenta/30 dark:text-white',
+      refIcon: 'bg-puerto-magenta text-white',
     };
   }
   if (category === 'gastronomia') {
     return {
       pin: 'bg-puerto-coral text-white',
-      dot: 'bg-puerto-coral',
       badge: 'bg-puerto-coral/15 text-puerto-coral dark:bg-puerto-coral/30 dark:text-white',
+      refIcon: 'bg-puerto-coral text-white',
     };
   }
   return {
     pin: 'bg-puerto-purple text-white',
-    dot: 'bg-puerto-sky',
     badge: 'bg-puerto-sky/15 text-puerto-sky dark:bg-puerto-sky/25 dark:text-white',
+    refIcon: 'bg-puerto-purple text-white',
   };
 }
 
@@ -89,9 +91,9 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
   const [activeFilter, setActiveFilter] = useState<FilterValue>('todos');
   const [selectedPin, setSelectedPin] = useState<MapPinData | null>(() => {
     if (initialPinId) {
-      return MAP_PINS.find((p) => p.id === initialPinId) ?? MAP_PINS[0];
+      return MAP_PINS.find((p) => p.id === initialPinId) ?? null;
     }
-    return MAP_PINS[0];
+    return null;
   });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -104,14 +106,6 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
     originX: 0,
     originY: 0,
   });
-
-  const pinNumberMap = useMemo(() => {
-    const record: Record<string, number> = {};
-    MAP_PINS.forEach((p, idx) => {
-      record[p.id] = idx + 1;
-    });
-    return record;
-  }, []);
 
   const categoryCounts = useMemo(() => {
     return {
@@ -191,16 +185,16 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
   };
 
   const handleSelectFromDirectory = (pin: MapPinData) => {
-    setSelectedPin(pin);
+    setSelectedPin((prev) => (prev?.id === pin.id ? null : pin));
     if (window.innerWidth < 1024) {
       mapStageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   };
 
-  const focusReference = (category: MapPinCategory, label: string) => {
+  const focusReference = (category: MapPinCategory, iconType: MapPinData['iconType']) => {
     setActiveFilter(category);
     const matchingPin =
-      MAP_PINS.find((p) => p.name.toLowerCase().includes(label.toLowerCase().split(' ')[0])) ||
+      MAP_PINS.find((p) => p.iconType === iconType && p.category === category) ||
       MAP_PINS.find((p) => p.category === category) ||
       null;
     setSelectedPin(matchingPin);
@@ -208,65 +202,87 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
   };
 
   return (
-    <div className="bg-white dark:bg-puerto-purple bg-carnival-dots transition-colors duration-300 pb-16">
-      {/* SVG ClipPath for Signature Organic S-Wave Banner */}
-      <svg width="0" height="0" className="absolute" aria-hidden="true">
-        <defs>
-          <clipPath id="mapa-banner-wave" clipPathUnits="objectBoundingBox">
-            <path d="M 0,0 L 1,0 L 1,0.975 C 0.92,0.91 0.83,0.833 0.74,0.833 C 0.61,0.833 0.50,1 0.33,1 C 0.18,1 0.08,0.935 0,0.862 Z" />
-          </clipPath>
-        </defs>
-      </svg>
-
-      {/* TOP MAGENTA BRAND HEADER WITH YELLOW PIN & WAVING CAPYBARA */}
+    <div className="bg-white dark:bg-puerto-purple bg-carnival-dots transition-colors duration-300 pb-14">
+      {/* TOP MAGENTA BRAND HEADER */}
       <section
-        style={{ clipPath: 'url(#mapa-banner-wave)' }}
-        className="relative z-20 bg-[#D6128A] text-white h-[205px] sm:h-[265px] lg:h-[300px] overflow-hidden"
+        data-dark-bg="true"
+        className="relative bg-[#D6128A] text-white overflow-hidden"
       >
-        <div className="mx-auto max-w-[1320px] h-full px-4 sm:px-6 lg:px-8 relative flex items-center justify-between">
-          <div className="flex items-center gap-3.5 sm:gap-6 z-10 pb-5 sm:pb-7">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20 relative flex items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-5 z-10 max-w-[68%] sm:max-w-xl">
             <img
               src={yellowPinIcon}
               alt=""
               aria-hidden="true"
-              className="w-11 sm:w-16 lg:w-[70px] h-auto shrink-0 drop-shadow-[-2px_3px_0px_#FFF3A6]"
+              className="w-10 sm:w-14 lg:w-[66px] h-auto shrink-0 mt-1 sm:mt-0 drop-shadow-[-2px_3px_0px_#FFF3A6]"
             />
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-xs font-semibold mb-2">
-                <Compass className="w-3.5 h-3.5 text-puerto-yellow" />
-                8 zonas interactivas
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-[11px] sm:text-xs font-semibold mb-1.5">
+                <Compass className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-puerto-yellow" />
+                {MAP_PINS.length} zonas interactivas
               </span>
-              <h1 className="font-display text-white text-[34px] sm:text-[52px] lg:text-[62px] leading-[0.94] drop-shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
+              <h1 className="font-display text-white text-[30px] sm:text-[48px] lg:text-[58px] leading-[0.96] drop-shadow-[0_4px_12px_rgba(0,0,0,0.3)]">
                 Mapa del Parque
               </h1>
-              <p className="mt-1.5 sm:mt-2.5 font-sans font-medium text-white/95 text-[13px] sm:text-[16.5px] max-w-[260px] sm:max-w-[420px] leading-[1.35]">
-                Ubicá al instante El Gran Carrusel, Tierra de Dinosaurios, Cine 4D, juegos y servicios.
+              <p className="mt-2 font-sans font-medium text-white/95 text-xs sm:text-[15.5px] lg:text-[16.5px] leading-[1.4]">
+                Ubicá al instante El Gran Carrusel, Tierra de Dinosaurios, Cine 4D, juegos, baños,
+                parking y camping.
               </p>
             </div>
           </div>
 
-          <div className="h-full flex items-start justify-end shrink-0 pointer-events-none select-none">
-            <img
-              src={mascotWave}
-              alt="Carpincho saludando en el Mapa del Parque"
-              className="h-[103%] w-auto max-w-none object-contain object-top"
-            />
+          <div className="absolute right-1 sm:right-6 lg:right-10 bottom-0 h-[92%] sm:h-[96%] flex items-end justify-end pointer-events-none select-none">
+            <div className="relative h-full flex items-end">
+              {/* Crisp unclipped rounded golden spark rays replacing the PNG's flat-cut top edge */}
+              <svg
+                viewBox="0 0 120 38"
+                fill="none"
+                aria-hidden="true"
+                className="absolute top-1.5 sm:top-2 left-1/2 -translate-x-1/2 w-[42%] h-auto z-10"
+              >
+                <path d="M18 32 L10 14 C8 10 13 7 16 11 L26 29 C28 33 20 36 18 32 Z" fill="#FABB0B" />
+                <path d="M44 27 L41 7 C40 3 47 2 48 6 L52 26 C53 30 45 31 44 27 Z" fill="#FABB0B" />
+                <path d="M70 27 L74 7 C75 3 82 4 81 8 L77 28 C76 32 69 31 70 27 Z" fill="#FABB0B" />
+                <path d="M94 31 L104 13 C106 9 112 12 110 16 L101 33 C99 37 92 35 94 31 Z" fill="#FABB0B" />
+              </svg>
+              <img
+                src={mascotWave}
+                alt="Carpincho saludando en el Mapa del Parque"
+                style={{ clipPath: 'inset(15% 0 0 0)' }}
+                className="h-full w-auto object-contain object-bottom"
+              />
+            </div>
           </div>
+        </div>
+
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-[1px] left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-20"
+        >
+          <svg
+            viewBox="0 0 1440 58"
+            className="w-full h-[24px] sm:h-[36px] lg:h-[46px]"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,18 C220,54 480,56 760,26 C1030,-2 1260,16 1440,42 L1440,58 L0,58 Z"
+              className="fill-white dark:fill-puerto-purple transition-colors duration-300"
+            />
+          </svg>
         </div>
       </section>
 
       {/* MAIN INTERACTIVE MAP EXPLORER */}
-      <section className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      <section className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
         {/* Top Filter & Search Control Bar */}
-        <div className="rounded-[24px] bg-white dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 shadow-[0_8px_28px_rgba(94,30,116,0.07)] p-3.5 sm:p-4 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
-          {/* Search Input */}
-          <div className="relative flex-1 max-w-md flex items-center bg-puerto-blush/75 dark:bg-puerto-purple rounded-full border border-puerto-purple/10 dark:border-white/20 px-4 py-2.5">
+        <div className="rounded-[22px] bg-white dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 shadow-[0_8px_28px_rgba(94,30,116,0.07)] p-3 sm:p-4 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md flex items-center bg-puerto-blush dark:bg-puerto-purple rounded-full border border-puerto-purple/10 dark:border-white/20 px-4 py-2">
             <Search className="w-4 h-4 text-puerto-purple dark:text-puerto-yellow shrink-0 mr-2.5" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar atracción, juego o servicio..."
+              placeholder="Buscar atracción, baños, parking..."
               aria-label="Buscar atracción en el mapa"
               className="w-full bg-transparent text-sm text-[#1E1E1E] dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/55 focus:outline-none"
             />
@@ -282,7 +298,6 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
             )}
           </div>
 
-          {/* Category Filter Chips with Live Counts */}
           <div
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0 [&::-webkit-scrollbar]:hidden"
@@ -295,7 +310,7 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveFilter(tab.id)}
-                  className={`shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-[13.5px] font-semibold transition-all ${
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all ${
                     active
                       ? 'bg-puerto-magenta text-white shadow-sm'
                       : 'bg-gray-50 dark:bg-puerto-purple text-[#2A2A2A] dark:text-white/85 border border-gray-200/80 dark:border-white/15 hover:border-puerto-magenta'
@@ -303,7 +318,7 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.2 rounded-full text-[11px] font-bold ${
+                    className={`px-1.5 rounded-full text-[10.5px] font-bold ${
                       active
                         ? 'bg-white/20 text-white'
                         : 'bg-puerto-lavender dark:bg-white/10 text-puerto-purple dark:text-puerto-yellow'
@@ -318,202 +333,208 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
         </div>
 
         {/* SPLIT VIEW: INTERACTIVE MAP CANVAS (8 cols) + SYNCED DIRECTORY (4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT / MAIN: Interactive Illustrated Map Stage */}
-          <div ref={mapStageRef} className="lg:col-span-8 space-y-4">
-            <div className="relative w-full h-[390px] sm:h-[520px] lg:h-[590px] rounded-[28px] overflow-hidden bg-[#C7E6B5] border-2 border-puerto-purple/10 dark:border-white/15 shadow-[0_14px_38px_rgba(43,10,56,0.12)]">
-              {/* Top-Left Legend / Pan Status Pill */}
-              <div className="absolute top-4 left-4 z-30 flex items-center gap-2 pointer-events-none">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/92 dark:bg-puerto-purple-deep/90 backdrop-blur-md text-xs font-semibold text-puerto-purple dark:text-white shadow-md border border-puerto-purple/10 dark:border-white/15">
-                  {zoom > 1 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div ref={mapStageRef} className="lg:col-span-8">
+            <div className="rounded-[26px] overflow-hidden bg-white dark:bg-puerto-purple-card border-2 border-puerto-purple/10 dark:border-white/15 shadow-[0_14px_38px_rgba(43,10,56,0.12)]">
+              {/* Exact 4:3 aspect-ratio map stage so pin coordinates never shift across devices */}
+              <div className="relative w-full aspect-[4/3] overflow-hidden bg-[#91C854]">
+                {/* Top-Left Hint Pill */}
+                <div className="absolute top-3 left-3 z-30 pointer-events-none">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-puerto-purple-deep text-[11px] font-semibold text-puerto-purple dark:text-white shadow-md border border-puerto-purple/10 dark:border-white/20">
+                    {zoom > 1 ? (
+                      <>
+                        <Move className="w-3 h-3 text-puerto-magenta dark:text-puerto-yellow" />
+                        <span>Arrastrá ({Math.round(zoom * 100)}%)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3 h-3 text-puerto-yellow" />
+                        <span>Tocá cualquier ícono para ver info</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+
+                {/* Top-Right Zoom Controls */}
+                <div className="absolute top-3 right-3 z-30 flex flex-col bg-white dark:bg-puerto-purple-deep rounded-xl shadow-lg border border-gray-200 dark:border-white/20 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={handleZoomIn}
+                    aria-label="Acercar mapa"
+                    className="w-9 h-9 flex items-center justify-center text-[#1E1E1E] dark:text-white hover:bg-puerto-lavender dark:hover:bg-white/10 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                  <div className="h-[1px] bg-gray-200 dark:bg-white/15" />
+                  <button
+                    type="button"
+                    onClick={handleZoomOut}
+                    disabled={zoom <= 1}
+                    aria-label="Alejar mapa"
+                    className="w-9 h-9 flex items-center justify-center text-[#1E1E1E] dark:text-white hover:bg-puerto-lavender dark:hover:bg-white/10 disabled:opacity-35 transition-colors"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  {zoom > 1 && (
                     <>
-                      <Move className="w-3.5 h-3.5 text-puerto-magenta dark:text-puerto-yellow" />
-                      <span>Arrastrá para explorar ({Math.round(zoom * 100)}%)</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-puerto-yellow" />
-                      <span>Tocá cualquier punto numerado</span>
+                      <div className="h-[1px] bg-gray-200 dark:bg-white/15" />
+                      <button
+                        type="button"
+                        onClick={handleReset}
+                        aria-label="Restablecer zoom"
+                        className="w-9 h-9 flex items-center justify-center text-puerto-magenta dark:text-puerto-yellow hover:bg-puerto-lavender dark:hover:bg-white/10 transition-colors"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
                     </>
                   )}
-                </span>
-              </div>
+                </div>
 
-              {/* Top-Right Floating Zoom Controls */}
-              <div className="absolute top-4 right-4 z-30 flex flex-col bg-white/95 dark:bg-puerto-purple-deep/95 backdrop-blur-md rounded-2xl shadow-lg border border-gray-200 dark:border-white/20 overflow-hidden">
-                <button
-                  type="button"
-                  onClick={handleZoomIn}
-                  aria-label="Acercar mapa"
-                  className="w-10 h-10 flex items-center justify-center text-[#1E1E1E] dark:text-white hover:bg-puerto-lavender dark:hover:bg-white/10 transition-colors"
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
-                <div className="h-[1px] bg-gray-200 dark:bg-white/15" />
-                <button
-                  type="button"
-                  onClick={handleZoomOut}
-                  disabled={zoom <= 1}
-                  aria-label="Alejar mapa"
-                  className="w-10 h-10 flex items-center justify-center text-[#1E1E1E] dark:text-white hover:bg-puerto-lavender dark:hover:bg-white/10 disabled:opacity-35 transition-colors"
-                >
-                  <Minus className="w-5 h-5" />
-                </button>
-                {zoom > 1 && (
-                  <>
-                    <div className="h-[1px] bg-gray-200 dark:bg-white/15" />
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      aria-label="Restablecer zoom"
-                      className="w-10 h-10 flex items-center justify-center text-puerto-magenta dark:text-puerto-yellow hover:bg-puerto-lavender dark:hover:bg-white/10 transition-colors"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {/* Interactive Pan/Drag Viewport */}
-              <div
-                ref={containerRef}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                style={{ touchAction: zoom > 1 ? 'none' : 'pan-y' }}
-                className={`w-full h-full select-none ${
-                  zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
-                }`}
-              >
+                {/* Interactive Pan/Drag Viewport */}
                 <div
-                  className="w-full h-full relative transition-transform duration-200 ease-out origin-center"
-                  style={{
-                    transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-                  }}
+                  ref={containerRef}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  style={{ touchAction: zoom > 1 ? 'none' : 'pan-y' }}
+                  className={`w-full h-full select-none ${
+                    zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
+                  }`}
                 >
-                  <img
-                    src={mapIllustrated}
-                    alt="Mapa ilustrado interactivo de Puerto de las Infancias"
-                    draggable={false}
-                    className="w-full h-full object-cover block"
-                  />
+                  <div
+                    className="w-full h-full relative transition-transform duration-200 ease-out origin-center"
+                    style={{
+                      transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                    }}
+                  >
+                    <img
+                      src={mapIllustrated}
+                      alt="Mapa ilustrado interactivo de Puerto de las Infancias"
+                      draggable={false}
+                      className="w-full h-full object-fill block"
+                    />
 
-                  {/* Interactive Numbered & Color-Coded Pins */}
-                  {filteredPins.map((pin) => {
-                    const isSelected = selectedPin?.id === pin.id;
-                    const colors = getCategoryColorClasses(pin.category);
-                    const num = pinNumberMap[pin.id];
+                    {/* Custom Semantic Icon Pins — Scale inversely with zoom so pins shrink cleanly when zooming in */}
+                    {filteredPins.map((pin) => {
+                      const isSelected = selectedPin?.id === pin.id;
+                      const colors = getCategoryColorClasses(pin.category);
+                      const pinScale = zoom > 1 ? 1 / (zoom * 1.15) : 1;
 
-                    return (
-                      <button
-                        key={pin.id}
-                        type="button"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={() => setSelectedPin(pin)}
-                        aria-label={`Ver ${pin.name}`}
-                        style={{ left: `${pin.xPercent}%`, top: `${pin.yPercent}%` }}
-                        className={`absolute -translate-x-1/2 -translate-y-full group focus-visible:outline-none ${
-                          isSelected ? 'z-30' : 'z-20'
-                        }`}
-                      >
-                        <span className="relative flex items-center justify-center">
-                          {isSelected && (
-                            <span className="animate-ping absolute inline-flex h-11 w-11 rounded-full bg-puerto-yellow opacity-75" />
-                          )}
-                          <span
-                            className={`relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-white shadow-lg font-display text-sm sm:text-base transition-transform ${
-                              isSelected
-                                ? 'bg-puerto-yellow text-puerto-purple scale-125 ring-4 ring-puerto-purple/35'
-                                : `${colors.pin} group-hover:scale-110`
-                            }`}
-                          >
-                            {num}
-                          </span>
-                        </span>
-
-                        <span
-                          className={`mt-1 hidden sm:inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-md transition-colors ${
-                            isSelected
-                              ? 'bg-puerto-purple text-puerto-yellow'
-                              : 'bg-white/95 text-[#1E1E1E] group-hover:bg-puerto-purple group-hover:text-white'
+                      return (
+                        <button
+                          key={pin.id}
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={() =>
+                            setSelectedPin((prev) => (prev?.id === pin.id ? null : pin))
+                          }
+                          aria-label={`Ver ${pin.name}`}
+                          style={{
+                            left: `${pin.xPercent}%`,
+                            top: `${pin.yPercent}%`,
+                            transform: `translate(-50%, -50%) scale(${pinScale.toFixed(3)})`,
+                          }}
+                          className={`absolute origin-center transition-transform duration-200 group focus-visible:outline-none ${
+                            isSelected ? 'z-30' : 'z-20'
                           }`}
                         >
-                          {pin.name}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <span className="relative flex items-center justify-center">
+                            {isSelected && (
+                              <span className="animate-ping absolute inline-flex h-10 w-10 rounded-full bg-puerto-yellow opacity-75" />
+                            )}
+                            <span
+                              className={`relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-white shadow-lg transition-transform ${
+                                isSelected
+                                  ? 'bg-puerto-yellow text-puerto-purple scale-125 ring-4 ring-puerto-purple/35'
+                                  : `${colors.pin} group-hover:scale-115`
+                              }`}
+                            >
+                              <MapPinIcon type={pin.iconType} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+                            </span>
+                          </span>
+
+                          <span
+                            className={`mt-1 hidden md:inline-block whitespace-nowrap px-2 py-0.5 rounded-full text-[10.5px] font-bold shadow-md transition-colors ${
+                              isSelected
+                                ? 'bg-puerto-purple text-puerto-yellow'
+                                : 'bg-white/95 text-[#1E1E1E] group-hover:bg-puerto-purple group-hover:text-white'
+                            }`}
+                          >
+                            {pin.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
-              {/* Floating Selected Pin Detail Card */}
-              <AnimatePresence>
+              {/* DOCKED SOLID SELECTED PIN PANEL — Never covers the map, 100% opaque */}
+              <AnimatePresence initial={false}>
                 {selectedPin && (
                   <motion.div
                     key={selectedPin.id}
-                    initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                    initial={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={shouldReduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-30 bg-white/96 dark:bg-puerto-purple-deep/95 backdrop-blur-md text-[#1E1E1E] dark:text-white rounded-2xl p-4 sm:p-5 shadow-2xl border border-puerto-purple/15 dark:border-white/20"
+                    className="overflow-hidden bg-white dark:bg-puerto-purple-deep border-t-2 border-puerto-purple/15 dark:border-white/20 text-[#1E1E1E] dark:text-white"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-7 h-7 rounded-full bg-puerto-yellow text-puerto-purple font-display text-sm flex items-center justify-center shrink-0">
-                          {pinNumberMap[selectedPin.id]}
+                    <div className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span className="w-8 h-8 rounded-full bg-puerto-yellow text-puerto-purple flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
+                          <MapPinIcon type={selectedPin.iconType} className="w-4 h-4" />
                         </span>
-                        <div>
-                          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-puerto-magenta dark:text-puerto-yellow">
-                            {selectedPin.highlight || selectedPin.categoryLabel}
-                          </span>
-                          <h3 className="font-display text-xl text-puerto-purple dark:text-white leading-tight">
-                            {selectedPin.name}
-                          </h3>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-lg text-puerto-purple dark:text-white leading-tight">
+                              {selectedPin.name}
+                            </h3>
+                            <span className="px-2 py-0.5 rounded-full bg-puerto-lavender dark:bg-puerto-purple text-[10.5px] font-bold text-puerto-magenta dark:text-puerto-yellow">
+                              {selectedPin.highlight || selectedPin.categoryLabel}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs sm:text-[13px] text-[#2A2A2A] dark:text-white/90 leading-snug">
+                            {selectedPin.description}
+                          </p>
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPin(null)}
-                        aria-label="Cerrar detalle del punto"
-                        className="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 text-gray-500 dark:text-white/75"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center justify-end gap-2 shrink-0">
+                        {selectedPin.id === 'cine-4d' && (
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('cine4d')}
+                            className="inline-flex items-center gap-1.5 bg-puerto-magenta hover:bg-[#ef1794] text-white text-xs font-bold px-3.5 py-2 rounded-full transition-colors"
+                          >
+                            <Film className="w-3.5 h-3.5" />
+                            <span>Cartelera 4D</span>
+                          </button>
+                        )}
+
+                        {getModalForPin(selectedPin.id) && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenModal(getModalForPin(selectedPin.id))}
+                            className="inline-flex items-center gap-1 bg-puerto-purple dark:bg-puerto-yellow text-white dark:text-[#1E1E1E] text-xs font-bold px-3.5 py-2 rounded-full transition-colors"
+                          >
+                            <Info className="w-3.5 h-3.5" />
+                            <span>Detalles</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedPin(null)}
+                          aria-label="Cerrar ubicación seleccionada"
+                          className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/10 hover:bg-gray-200 dark:hover:bg-white/20 flex items-center justify-center text-gray-600 dark:text-white"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-
-                    <p className="mt-2 text-xs sm:text-sm text-gray-700 dark:text-white/85 leading-relaxed">
-                      {selectedPin.description}
-                    </p>
-
-                    {/* Contextual Action Buttons inside Map Popover */}
-                    {selectedPin.id === 'cine-4d' && (
-                      <div className="mt-3 pt-3 border-t border-gray-100 dark:border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('cine4d')}
-                          className="inline-flex items-center gap-1.5 bg-puerto-magenta hover:bg-[#ef1794] text-white text-xs font-bold px-4 py-2 rounded-full transition-colors"
-                        >
-                          <Film className="w-3.5 h-3.5" />
-                          <span>Ver Cartelera Cine 4D</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {getModalForPin(selectedPin.id) && (
-                      <div className="mt-3 pt-3 border-t border-gray-100 dark:border-white/10">
-                        <button
-                          type="button"
-                          onClick={() => onOpenModal(getModalForPin(selectedPin.id))}
-                          className="inline-flex items-center gap-1.5 bg-puerto-lavender dark:bg-white/15 hover:bg-puerto-yellow text-puerto-purple dark:text-white hover:text-[#1E1E1E] text-xs font-bold px-4 py-2 rounded-full transition-colors"
-                        >
-                          <Info className="w-3.5 h-3.5" />
-                          <span>Ver fotos y detalles</span>
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -521,23 +542,23 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
           </div>
 
           {/* RIGHT: Synced Park Directory Panel */}
-          <aside className="lg:col-span-4 rounded-[28px] bg-white dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 shadow-[0_10px_30px_rgba(94,30,116,0.07)] p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-gray-100 dark:border-white/10">
+          <aside className="lg:col-span-4 rounded-[26px] bg-white dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 shadow-[0_10px_30px_rgba(94,30,116,0.07)] p-4">
+            <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-gray-100 dark:border-white/10">
               <div>
-                <h2 className="font-display text-puerto-purple dark:text-white text-xl">
+                <h2 className="font-display text-puerto-purple dark:text-white text-lg sm:text-xl">
                   Puntos del Parque
                 </h2>
-                <p className="text-xs text-gray-500 dark:text-white/70">
-                  Seleccioná un sector para destacarlo
+                <p className="text-[11.5px] text-gray-500 dark:text-white/70">
+                  Tocá un sector para ubicarlo en el mapa
                 </p>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-puerto-lavender dark:bg-puerto-purple text-puerto-purple dark:text-puerto-yellow text-xs font-bold">
-                {filteredPins.length} {filteredPins.length === 1 ? 'lugar' : 'lugares'}
+              <span className="px-2.5 py-0.5 rounded-full bg-puerto-lavender dark:bg-puerto-purple text-puerto-purple dark:text-puerto-yellow text-xs font-bold">
+                {filteredPins.length}
               </span>
             </div>
 
             {filteredPins.length === 0 ? (
-              <div className="py-10 text-center space-y-2">
+              <div className="py-8 text-center space-y-2">
                 <p className="text-sm font-semibold text-gray-600 dark:text-white/80">
                   No encontramos sectores con ese filtro.
                 </p>
@@ -553,34 +574,33 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5 max-h-[490px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[540px] overflow-y-auto pr-1">
                 {filteredPins.map((pin) => {
                   const isSelected = selectedPin?.id === pin.id;
                   const colors = getCategoryColorClasses(pin.category);
-                  const num = pinNumberMap[pin.id];
 
                   return (
                     <button
                       key={pin.id}
                       type="button"
                       onClick={() => handleSelectFromDirectory(pin)}
-                      className={`w-full text-left rounded-2xl p-3.5 border transition-all flex items-start gap-3 ${
+                      className={`w-full text-left rounded-2xl p-3 border transition-all flex items-start gap-2.5 ${
                         isSelected
                           ? 'bg-puerto-lavender dark:bg-puerto-purple-deep border-puerto-magenta dark:border-puerto-yellow shadow-sm'
-                          : 'bg-gray-50/70 dark:bg-puerto-purple/50 border-transparent hover:bg-puerto-blush dark:hover:bg-puerto-purple'
+                          : 'bg-gray-50 dark:bg-puerto-purple/50 border-transparent hover:bg-puerto-blush dark:hover:bg-puerto-purple'
                       }`}
                     >
                       <span
-                        className={`w-7 h-7 rounded-full font-display text-xs flex items-center justify-center shrink-0 mt-0.5 ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                           isSelected ? 'bg-puerto-yellow text-puerto-purple' : colors.pin
                         }`}
                       >
-                        {num}
+                        <MapPinIcon type={pin.iconType} className="w-3.5 h-3.5" />
                       </span>
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-base text-puerto-purple dark:text-white leading-tight truncate">
+                          <span className="font-display text-[15px] text-puerto-purple dark:text-white leading-tight truncate">
                             {pin.name}
                           </span>
                           {pin.highlight && (
@@ -589,10 +609,7 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
                             </span>
                           )}
                         </div>
-                        <span className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${colors.badge}`}>
-                          {pin.categoryLabel}
-                        </span>
-                        <p className="mt-1.5 text-xs text-gray-600 dark:text-white/75 line-clamp-2 leading-relaxed">
+                        <p className="mt-1 text-xs text-gray-600 dark:text-white/75 line-clamp-1">
                           {pin.description}
                         </p>
                       </div>
@@ -604,61 +621,68 @@ export function MapaPage({ initialPinId, onNavigate, onOpenModal }: MapaPageProp
           </aside>
         </div>
 
-        {/* BOTTOM ROW: QUICK REFERENCES + ASSISTANCE & GOOGLE MAPS CARD */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Quick References Card */}
-          <div className="lg:col-span-7 bg-white dark:bg-puerto-purple-card rounded-[24px] shadow-[0_6px_24px_rgba(30,27,36,0.06)] border border-puerto-purple/10 dark:border-white/15 p-6">
-            <h2 className="font-display text-puerto-magenta dark:text-puerto-yellow text-[22px] mb-4">
-              Referencias Rápidas
+        {/* BOTTOM ROW: QUICK REFERENCES WITH ICON LEGEND + GOOGLE MAPS CARD */}
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 bg-white dark:bg-puerto-purple-card rounded-[24px] shadow-[0_6px_24px_rgba(30,27,36,0.06)] border border-puerto-purple/10 dark:border-white/15 p-5">
+            <h2 className="font-display text-puerto-magenta dark:text-puerto-yellow text-[20px] mb-3.5">
+              Referencias del Mapa
             </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {MAP_REFERENCES.map((refItem) => (
-                <button
-                  key={refItem.id}
-                  type="button"
-                  onClick={() => focusReference(refItem.category, refItem.label)}
-                  className="flex items-center gap-3 text-left p-2.5 rounded-xl bg-puerto-blush/60 dark:bg-puerto-purple/60 hover:bg-puerto-lavender dark:hover:bg-white/10 border border-transparent hover:border-puerto-purple/15 transition-all"
-                >
-                  <YellowStarIcon className="w-6 h-6" />
-                  <span className="font-sans font-medium text-[#1E1E1E] dark:text-white text-sm sm:text-[15px]">
-                    {refItem.label}
-                  </span>
-                </button>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {MAP_REFERENCES.map((refItem) => {
+                const colors = getCategoryColorClasses(refItem.category);
+                return (
+                  <button
+                    key={refItem.id}
+                    type="button"
+                    onClick={() => focusReference(refItem.category, refItem.iconType)}
+                    className="flex items-center gap-2.5 text-left p-2.5 rounded-xl bg-puerto-blush dark:bg-puerto-purple/60 hover:bg-puerto-lavender dark:hover:bg-white/10 border border-transparent hover:border-puerto-purple/15 transition-all"
+                  >
+                    <span
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${colors.refIcon}`}
+                    >
+                      <MapPinIcon type={refItem.iconType} className="w-3.5 h-3.5" />
+                    </span>
+                    <span className="font-sans font-medium text-[#1E1E1E] dark:text-white text-xs sm:text-[13px] leading-tight">
+                      {refItem.label}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Assistance & Directions Banner */}
-          <div className="lg:col-span-5 bg-puerto-lavender dark:bg-puerto-purple-deep border border-puerto-purple/10 dark:border-white/15 rounded-[24px] p-6 flex flex-col justify-between relative overflow-hidden">
-            <div className="flex items-start gap-4 z-10">
-              <div className="w-12 h-12 rounded-2xl bg-puerto-purple dark:bg-puerto-yellow text-white dark:text-puerto-purple flex items-center justify-center shrink-0">
-                <MapPin className="w-6 h-6" />
+          <div className="lg:col-span-5 bg-puerto-lavender dark:bg-puerto-purple-deep border border-puerto-purple/10 dark:border-white/15 rounded-[24px] p-5 flex flex-col justify-between relative overflow-hidden">
+            <div className="flex items-start gap-3.5 z-10">
+              <div className="w-10 h-10 rounded-2xl bg-puerto-purple dark:bg-puerto-yellow text-white dark:text-puerto-purple flex items-center justify-center shrink-0">
+                <MapPin className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-display text-puerto-purple dark:text-white text-[22px] sm:text-[24px] leading-tight">
-                  ¿Necesitás ayuda o indicaciones?
+                <h3 className="font-display text-puerto-purple dark:text-white text-xl leading-tight">
+                  ¿Cómo llegar al Parque?
                 </h3>
-                <p className="mt-1.5 text-sm text-gray-700 dark:text-white/85 leading-relaxed">
-                  Acercate a nuestro puesto de Informes en el Acceso Principal o abrí la ubicación
-                  del parque en GPS.
+                <p className="mt-1 text-xs font-semibold text-[#1E1E1E] dark:text-white">
+                  {PARK_ADDRESS}
+                </p>
+                <p className="mt-0.5 text-xs text-gray-600 dark:text-white/80">
+                  Puesto de Informes disponible en el Acceso Principal.
                 </p>
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3 z-10">
+            <div className="mt-4 flex flex-wrap items-center gap-3 z-10">
               <a
-                href="https://share.google/uU6c2liykMUqEMmpB"
+                href={PARK_MAPS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-puerto-magenta hover:bg-[#ef1794] text-white text-xs sm:text-sm font-bold px-5 py-2.5 rounded-full transition-colors shadow-sm"
+                className="inline-flex items-center gap-2 bg-puerto-magenta hover:bg-[#ef1794] text-white text-xs font-bold px-4 py-2 rounded-full transition-colors shadow-sm"
               >
-                <span>Cómo llegar en Google Maps</span>
+                <span>Abrir en Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
 
-            <YellowStarIcon className="w-20 h-20 rotate-12 opacity-25 absolute -bottom-3 -right-3 pointer-events-none" />
+            <YellowStarIcon className="w-16 h-16 rotate-12 opacity-25 absolute -bottom-2 -right-2 pointer-events-none" />
           </div>
         </div>
       </section>

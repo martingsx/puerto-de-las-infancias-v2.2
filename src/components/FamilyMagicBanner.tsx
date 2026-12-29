@@ -1,9 +1,6 @@
-import { useRef } from 'react';
-import { useGSAP } from '@gsap/react';
 import { motion, useReducedMotion } from 'framer-motion';
-import gsap from 'gsap';
 import { Compass, HeartHandshake, ShieldCheck, Sparkles, Trees } from 'lucide-react';
-import photoAerial from '../assets/photo-aerial.jpg';
+import photoAerial from '../assets/Banner Nocturno.webp';
 import type { ActiveModalType, NavigateOptions, PageId } from '../types';
 
 interface FamilyMagicBannerProps {
@@ -11,120 +8,102 @@ interface FamilyMagicBannerProps {
   onOpenModal: (modal: ActiveModalType) => void;
 }
 
-const PARK_PILLARS = [
+const PARK_HIGHLIGHTS = [
   {
     icon: Sparkles,
-    stat: '3 Niveles',
-    label: 'Gran Carrusel récord mundial iluminado',
+    title: '3 Niveles',
+    detail: 'Carrusel récord mundial',
   },
   {
     icon: Trees,
-    stat: 'Aire Libre + Salas',
-    label: 'Senderos arbolados, Cine 4D y Patio cubierto',
+    title: 'Aire libre y salas',
+    detail: 'Cine 4D y patio cubierto',
   },
   {
     icon: ShieldCheck,
-    stat: '100% Seguro',
-    label: 'Pisos antigolpes y personal en cada juego',
+    title: 'Juego seguro',
+    detail: 'Pisos blandos antigolpes',
   },
   {
     icon: HeartHandshake,
-    stat: 'Accesible',
-    label: 'Baños familiares y cambiadores de bebés',
+    title: '100% Familiar',
+    detail: 'Baños y cambiadores',
   },
 ];
 
 export function FamilyMagicBanner({ onNavigate, onOpenModal }: FamilyMagicBannerProps) {
-  const bannerRef = useRef<HTMLDivElement>(null);
   const shouldReduceMotion = useReducedMotion();
-
-  useGSAP(
-    () => {
-      if (shouldReduceMotion || !bannerRef.current) return;
-      gsap.to('.magic-sparkle', {
-        y: -8,
-        rotation: 15,
-        opacity: 0.95,
-        duration: 2.2,
-        stagger: 0.4,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
-    },
-    { scope: bannerRef, dependencies: [shouldReduceMotion] }
-  );
 
   return (
     <section
       id="familia"
-      className="py-10 sm:py-14 bg-white dark:bg-puerto-purple transition-colors duration-300"
+      className="py-6 sm:py-12 bg-white dark:bg-puerto-purple transition-colors duration-300"
     >
       <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
         <motion.div
-          ref={bannerRef}
-          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 22 }}
+          data-dark-bg="true"
+          initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.5 }}
-          className="group rounded-[32px] overflow-hidden bg-puerto-purple dark:bg-puerto-purple-deep border border-puerto-purple/15 dark:border-white/15 shadow-[0_20px_50px_rgba(94,30,116,0.22)] grid grid-cols-1 lg:grid-cols-12 relative"
+          className="group relative rounded-[26px] sm:rounded-[34px] overflow-hidden bg-[#2E0B3C] text-white shadow-[0_20px_50px_rgba(46,11,60,0.24)] border border-white/10"
         >
-          {/* Floating Carnival Sparkles */}
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="#FABB0B"
-            aria-hidden="true"
-            className="magic-sparkle hidden sm:block absolute top-7 left-[48%] opacity-55 pointer-events-none z-20"
-          >
-            <path d="M12 2 L14.4 9.6 L22 12 L14.4 14.4 L12 22 L9.6 14.4 L2 12 L9.6 9.6 Z" />
-          </svg>
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="#DA0F84"
-            aria-hidden="true"
-            className="magic-sparkle hidden sm:block absolute bottom-9 left-[44%] opacity-65 pointer-events-none z-20"
-          >
-            <path d="M12 2 L14.4 9.6 L22 12 L14.4 14.4 L12 22 L9.6 14.4 L2 12 L9.6 9.6 Z" />
-          </svg>
+          {/* MOBILE AERIAL HEADER WITH SEAMLESS GRADIENT MELT (No hard horizontal cut) */}
+          <div className="relative h-[205px] sm:h-[260px] lg:hidden w-full overflow-hidden">
+            <img
+              src={photoAerial}
+              alt="Vista aérea nocturna del Gran Carrusel y Tierra de Dinosaurios"
+              loading="lazy"
+              className="w-full h-full object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-b from-black/10 via-[#2E0B3C]/45 to-[#2E0B3C]"
+            />
+          </div>
 
-          {/* Left Editorial & Highlights Block */}
-          <div className="lg:col-span-7 p-7 sm:p-10 lg:p-12 flex flex-col justify-center z-10">
-            <span className="inline-flex items-center gap-2 self-start px-3.5 py-1 rounded-full bg-white/12 border border-white/20 text-puerto-yellow text-xs font-bold uppercase tracking-wider mb-4">
-              Sobre Puerto de las Infancias
-            </span>
+          {/* DESKTOP RIGHT FULL-BLEED AERIAL PHOTO WITH SEAMLESS LEFT MELT */}
+          <div className="hidden lg:block absolute inset-y-0 right-0 w-[56%] overflow-hidden">
+            <img
+              src={photoAerial}
+              alt="Vista aérea nocturna del Gran Carrusel y Tierra de Dinosaurios"
+              loading="lazy"
+              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-1000 ease-out"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-r from-[#2E0B3C] via-[#2E0B3C]/65 to-transparent"
+            />
+          </div>
 
-            <h2 className="font-display text-white text-[32px] sm:text-[42px] lg:text-[46px] leading-[1.02]">
+          {/* EDITORIAL FOREGROUND CONTENT */}
+          <div className="relative z-10 px-5 pb-6 -mt-6 sm:mt-0 sm:p-9 lg:p-14 lg:max-w-[58%]">
+            <p className="text-puerto-yellow font-semibold text-xs sm:text-[13px] tracking-wide uppercase">
+              El corazón del parque
+            </p>
+
+            <h2 className="mt-1.5 font-display text-white text-[28px] sm:text-[40px] lg:text-[46px] leading-[1.02]">
               ¡Viví la magia en familia al atardecer!
             </h2>
 
-            <p className="mt-4 font-sans text-white/90 text-sm sm:text-[16px] leading-relaxed max-w-xl">
-              Diseñamos un paseo recreativo pensado para que cada generación tenga su momento
-              inolvidable: senderos iluminados, atracciones mecánicas icónicas, espectáculos 4D y
-              rincones gastronómicos para compartir sin apuro.
+            <p className="mt-3 font-sans text-white/85 text-[13.5px] sm:text-[15.5px] leading-relaxed max-w-lg">
+              Senderos iluminados, atracciones mecánicas icónicas, funciones 4D y espacios
+              gastronómicos pensados para compartir sin apuro.
             </p>
 
-            {/* 4 Mini Feature Cards */}
-            <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {PARK_PILLARS.map((pillar) => {
-                const Icon = pillar.icon;
+            {/* Clean Architectural 2x2 Highlights (No boxes, no carousel arrows, zero text truncation) */}
+            <div className="mt-6 pt-5 border-t border-white/15 grid grid-cols-2 gap-x-4 gap-y-4 sm:gap-x-8">
+              {PARK_HIGHLIGHTS.map((item) => {
+                const Icon = item.icon;
                 return (
-                  <div
-                    key={pillar.stat}
-                    className="rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-start gap-3"
-                  >
-                    <div className="w-9 h-9 rounded-xl bg-puerto-yellow/20 text-puerto-yellow flex items-center justify-center shrink-0 mt-0.5">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="block font-display text-white text-base leading-tight">
-                        {pillar.stat}
+                  <div key={item.title} className="flex items-start gap-2.5">
+                    <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-puerto-yellow shrink-0 mt-0.5" />
+                    <div className="min-w-0">
+                      <span className="block font-display text-white text-[15px] sm:text-[17px] leading-none">
+                        {item.title}
                       </span>
-                      <span className="block text-xs text-white/80 leading-snug mt-0.5">
-                        {pillar.label}
+                      <span className="block text-[11.5px] sm:text-xs text-white/75 mt-1 leading-snug">
+                        {item.detail}
                       </span>
                     </div>
                   </div>
@@ -132,42 +111,24 @@ export function FamilyMagicBanner({ onNavigate, onOpenModal }: FamilyMagicBanner
               })}
             </div>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            {/* Balanced Equal-Row Action Buttons */}
+            <div className="mt-6 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3.5">
               <button
                 type="button"
                 onClick={() => onNavigate('mapa')}
-                className="inline-flex items-center gap-2 bg-puerto-magenta hover:bg-[#ef1794] text-white font-sans font-bold text-[14px] px-6 py-3 rounded-full shadow-lg transition-all hover:scale-[1.03] active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-2 bg-puerto-yellow hover:bg-[#ffca26] text-[#1E1E1E] font-sans font-bold text-xs sm:text-[14px] px-4 sm:px-6 py-3 rounded-full shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
-                <Compass className="w-4 h-4" />
-                <span>Recorrer el mapa interactivo</span>
+                <Compass className="w-4 h-4 text-puerto-purple shrink-0" />
+                <span>Ver mapa</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onOpenModal('consejos')}
-                className="inline-flex items-center gap-2 bg-white/12 hover:bg-white/20 border border-white/25 text-white font-sans font-semibold text-[14px] px-6 py-3 rounded-full transition-colors"
+                className="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-sans font-semibold text-xs sm:text-[14px] px-4 sm:px-6 py-3 rounded-full transition-colors"
               >
-                <span>Consejos para tu visita</span>
+                <span>Guía de visita</span>
               </button>
-            </div>
-          </div>
-
-          {/* Right Twilight Aerial Photograph */}
-          <div className="lg:col-span-5 relative min-h-[280px] sm:min-h-[340px] lg:min-h-full overflow-hidden">
-            <img
-              src={photoAerial}
-              alt="Vista aérea nocturna del Gran Carrusel y Tierra de Dinosaurios"
-              loading="lazy"
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-puerto-purple dark:from-puerto-purple-deep via-transparent to-transparent opacity-80 lg:opacity-65 pointer-events-none"
-            />
-
-            {/* Caption Pill over Aerial Photo */}
-            <div className="absolute bottom-4 right-4 left-4 sm:left-auto px-4 py-2 rounded-2xl bg-[#2B0A38]/80 backdrop-blur-md border border-white/20 text-white text-xs font-medium">
-              ✨ Vista aérea nocturna de la Plaza Central y Tierra de Dinosaurios
             </div>
           </div>
         </motion.div>

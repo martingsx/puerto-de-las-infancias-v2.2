@@ -1,5 +1,7 @@
-import { Clock, ExternalLink, MapPin } from 'lucide-react';
+import { Camera, Clock, ExternalLink, Mail, MapPin } from 'lucide-react';
+import { useParkData } from '../context/useParkData';
 import type { ActiveModalType, NavigateOptions, PageId } from '../types';
+import { PARK_ADDRESS, PARK_MAPS_URL } from './Navbar';
 import { PuertoLogo } from './PuertoLogo';
 
 interface FooterProps {
@@ -10,6 +12,8 @@ interface FooterProps {
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function Footer({ onNavigate, onOpenModal }: FooterProps) {
+  const { parkData } = useParkData();
+  const { schedule } = parkData;
   return (
     <footer className="relative bg-white dark:bg-puerto-purple pt-4 sm:pt-8 transition-colors duration-300">
       {/* Signature Organic Carnival Wave Transition */}
@@ -37,7 +41,10 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
       </div>
 
       {/* Main Purple Footer Body */}
-      <div className="bg-puerto-purple dark:bg-puerto-purple-deep text-white pt-6 pb-8 transition-colors duration-300">
+      <div
+        data-dark-bg="true"
+        className="bg-puerto-purple dark:bg-puerto-purple-deep text-white pt-6 pb-8 transition-colors duration-300"
+      >
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-white/15">
             {/* Brand Column */}
@@ -54,9 +61,19 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
                 El parque recreativo para toda la familia: El Gran Carrusel de tres pisos, Cine 4D
                 E-Motion, Tierra de Dinosaurios, juegos y gastronomía.
               </p>
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-puerto-yellow">
+              <div
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold ${
+                  schedule.isOpen
+                    ? 'bg-white/10 border-white/15 text-puerto-yellow'
+                    : 'bg-[#DC2626] border-red-400 text-white'
+                }`}
+              >
                 <Clock className="w-3.5 h-3.5" />
-                <span>Abierto hoy: 14:00 a 20:00 hs</span>
+                <span>
+                  {schedule.isOpen
+                    ? `Abierto hoy: ${schedule.openHoursText}`
+                    : schedule.closedBannerText}
+                </span>
               </div>
             </div>
 
@@ -137,6 +154,16 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
                 <li>
                   <button
                     type="button"
+                    onClick={() => onOpenModal('reservas')}
+                    className="inline-flex items-center gap-1.5 text-puerto-yellow font-semibold hover:underline transition-colors"
+                  >
+                    <Camera className="w-3.5 h-3.5 shrink-0" />
+                    <span>Reservas: Fotos de 15 y Escuelas</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
                     onClick={() => onOpenModal('comidas')}
                     className="hover:text-puerto-yellow transition-colors"
                   >
@@ -168,6 +195,15 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
             <div className="lg:col-span-2 space-y-3">
               <h3 className="font-display text-lg text-puerto-yellow">Encontranos</h3>
               <div className="flex flex-col gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenModal('reservas')}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-puerto-yellow hover:bg-[#ffca26] text-[#1E1E1E] text-xs font-bold shadow-sm transition-transform hover:scale-[1.02] text-left"
+                >
+                  <Mail className="w-4 h-4 shrink-0 text-puerto-purple" />
+                  <span className="leading-tight">Reservas 15 Años / Escuelas</span>
+                </button>
+
                 <a
                   href="https://www.instagram.com/puertodelasinfancias/"
                   target="_blank"
@@ -196,7 +232,7 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
                 </a>
 
                 <a
-                  href="https://share.google/uU6c2liykMUqEMmpB"
+                  href={PARK_MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition-colors"
@@ -205,6 +241,7 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
                   <span>Google Maps</span>
                   <ExternalLink className="w-3 h-3 ml-auto opacity-75" />
                 </a>
+                <p className="text-[11px] text-white/70 leading-snug pt-0.5">{PARK_ADDRESS}</p>
               </div>
             </div>
           </div>
@@ -212,7 +249,7 @@ export function Footer({ onNavigate, onOpenModal }: FooterProps) {
           {/* Bottom Bar */}
           <div className="pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/70">
             <p>© {CURRENT_YEAR} Puerto de las Infancias — Parque Recreativo.</p>
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-4">
               <button
                 type="button"
                 onClick={() => onOpenModal('consejos')}

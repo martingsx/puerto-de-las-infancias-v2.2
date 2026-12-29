@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -10,8 +11,6 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
-  Sparkles,
-  Ticket,
   Wind,
   X,
 } from 'lucide-react';
@@ -23,7 +22,7 @@ import posterBreakingBad from '../assets/peliculas/Rectangle 1174.png';
 import mascotCinema from '../assets/personajes-iconos/image 489.png';
 import clapperIcon from '../assets/personajes-iconos/Vector.png';
 import { MovieDetailModal } from '../components/MovieDetailModal';
-import { CINEMA_MOVIES } from '../data/cinemaData';
+import { useParkData } from '../context/useParkData';
 import type { CinemaMovie, MovieGenre, NavigateOptions, PageId } from '../types';
 
 interface Cine4DPageProps {
@@ -41,7 +40,7 @@ const POSTER_MAP: Record<CinemaMovie['posterKey'], string> = {
 const GENRE_FILTERS: (MovieGenre | 'Todos')[] = ['Todos', 'Aventura', 'Fantasía', 'Otros'];
 const EFFECT_FILTERS = ['Todos', 'Agua + Viento', 'Movimiento 4D', 'Burbujas + Aromas'];
 
-function YellowStarIcon({ className = 'w-7 h-7' }: { className?: string }) {
+function YellowStarIcon({ className = 'w-6 h-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={`shrink-0 ${className}`}>
       <path
@@ -53,11 +52,14 @@ function YellowStarIcon({ className = 'w-7 h-7' }: { className?: string }) {
 }
 
 export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
+  const { parkData } = useParkData();
+  const movies = parkData.movies;
   const shouldReduceMotion = useReducedMotion();
   const [featuredIdx, setFeaturedIdx] = useState(0);
   const [slideDir, setSlideDir] = useState<1 | -1>(1);
   const [activeMovie, setActiveMovie] = useState<CinemaMovie | null>(null);
   const [preselectedTime, setPreselectedTime] = useState<string | null>(null);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   // Filter & Sort states
   const [searchText, setSearchText] = useState('');
@@ -67,7 +69,10 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
   const [accessFilter, setAccessFilter] = useState('Todas');
   const [sortBy, setSortBy] = useState<'cercano' | 'titulo' | 'duracion'>('cercano');
 
-  const featuredMovie = CINEMA_MOVIES[featuredIdx];
+  const safeFeaturedIdx = featuredIdx < movies.length ? featuredIdx : 0;
+  const featuredMovie = movies[safeFeaturedIdx];
+
+  const getPoster = (movie: CinemaMovie) => movie.customPosterUrl || POSTER_MAP[movie.posterKey];
 
   const openMovieReservation = (movie: CinemaMovie, time?: string) => {
     setPreselectedTime(time ?? movie.showtimes[0] ?? null);
@@ -76,26 +81,27 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
 
   const handlePrevFeatured = () => {
     setSlideDir(-1);
-    setFeaturedIdx((prev) => (prev - 1 + CINEMA_MOVIES.length) % CINEMA_MOVIES.length);
+    setFeaturedIdx((prev) => (prev - 1 + movies.length) % movies.length);
   };
 
   const handleNextFeatured = () => {
     setSlideDir(1);
-    setFeaturedIdx((prev) => (prev + 1) % CINEMA_MOVIES.length);
+    setFeaturedIdx((prev) => (prev + 1) % movies.length);
   };
 
   const selectFeaturedIndex = (idx: number) => {
-    if (idx === featuredIdx) return;
-    setSlideDir(idx > featuredIdx ? 1 : -1);
+    if (idx === safeFeaturedIdx) return;
+    setSlideDir(idx > safeFeaturedIdx ? 1 : -1);
     setFeaturedIdx(idx);
   };
 
+  const extraFiltersCount =
+    (timeFilter !== 'Todos' ? 1 : 0) +
+    (effectFilter !== 'Todos' ? 1 : 0) +
+    (accessFilter !== 'Todas' ? 1 : 0);
+
   const hasActiveFilters =
-    searchText.trim() !== '' ||
-    selectedGenre !== 'Todos' ||
-    timeFilter !== 'Todos' ||
-    effectFilter !== 'Todos' ||
-    accessFilter !== 'Todas';
+    searchText.trim() !== '' || selectedGenre !== 'Todos' || extraFiltersCount > 0;
 
   const resetAllFilters = () => {
     setSearchText('');
@@ -108,7 +114,7 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
 
   const filteredMovies = useMemo(() => {
     const q = searchText.trim().toLowerCase();
-    const list = CINEMA_MOVIES.filter((m) => {
+    const list = movies.filter((m) => {
       const matchSearch =
         !q ||
         m.title.toLowerCase().includes(q) ||
@@ -128,166 +134,188 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
       return [...list].sort((a, b) => a.durationMinutes - b.durationMinutes);
     }
     return list;
-  }, [searchText, selectedGenre, timeFilter, effectFilter, accessFilter, sortBy]);
+  }, [movies, searchText, selectedGenre, timeFilter, effectFilter, accessFilter, sortBy]);
 
   return (
-    <div className="bg-white dark:bg-puerto-purple bg-carnival-dots transition-colors duration-300 pb-16">
-      {/* SVG ClipPath for Signature S-Wave Banner */}
-      <svg width="0" height="0" className="absolute" aria-hidden="true">
-        <defs>
-          <clipPath id="cine-banner-wave" clipPathUnits="objectBoundingBox">
-            <path d="M 0,0 L 1,0 L 1,0.975 C 0.92,0.91 0.83,0.833 0.74,0.833 C 0.61,0.833 0.50,1 0.33,1 C 0.18,1 0.08,0.935 0,0.862 Z" />
-          </clipPath>
-        </defs>
-      </svg>
-
-      {/* TOP DEEP PURPLE BRAND BANNER WITH CLAPPERBOARD & 3D CAPYBARA */}
+    <div className="bg-white dark:bg-puerto-purple bg-carnival-dots transition-colors duration-300 pb-14">
+      {/* TOP DEEP PURPLE BRAND BANNER — Fluid padding + bottom SVG wave so text never clips */}
       <section
-        style={{ clipPath: 'url(#cine-banner-wave)' }}
-        className="relative bg-[#50195D] dark:bg-puerto-purple-deep text-white h-[215px] sm:h-[275px] lg:h-[310px] overflow-hidden"
+        data-dark-bg="true"
+        className="relative bg-[#50195D] dark:bg-puerto-purple-deep text-white overflow-hidden"
       >
-        <div className="mx-auto max-w-[1320px] h-full px-4 sm:px-6 lg:px-8 relative flex items-center justify-between">
-          <div className="flex items-center gap-3.5 sm:gap-6 z-10 pb-5 sm:pb-7">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 lg:pt-10 lg:pb-20 relative flex items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 sm:gap-5 z-10 max-w-[66%] sm:max-w-xl">
             <img
               src={clapperIcon}
               alt=""
               aria-hidden="true"
-              className="w-12 sm:w-16 lg:w-[74px] h-auto shrink-0 drop-shadow-[-3px_3px_0px_#FFFFFF]"
+              className="w-10 sm:w-14 lg:w-[68px] h-auto shrink-0 mt-1 sm:mt-0 drop-shadow-[-3px_3px_0px_#FFFFFF]"
             />
             <div>
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-puerto-magenta text-white text-xs font-bold">
-                  <Wind className="w-3.5 h-3.5" />
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-puerto-magenta text-white text-[11px] sm:text-xs font-bold">
+                  <Wind className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   Sala E-Motion 4D
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigate('mapa', { pinId: 'cine-4d' })}
-                  className="hidden sm:inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-medium transition-colors"
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-medium transition-colors"
                 >
                   <MapPin className="w-3 h-3 text-puerto-yellow" />
                   <span>Ver sala en el mapa</span>
                 </button>
               </div>
 
-              <h1 className="font-display text-white text-[36px] sm:text-[54px] lg:text-[66px] leading-[0.94] drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+              <h1 className="font-display text-white text-[30px] sm:text-[48px] lg:text-[60px] leading-[0.96] drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
                 Cines del Puerto 4D
               </h1>
-              <p className="mt-1.5 sm:mt-2.5 font-sans font-medium text-white/95 text-[13px] sm:text-[16.5px] max-w-[260px] sm:max-w-[440px] leading-[1.35]">
-                Butacas móviles, agua, viento, aromas y sonido 360°. Elegí tu función y obtené tu
-                pase QR al instante.
+              <p className="mt-2 font-sans font-medium text-white/95 text-xs sm:text-[15.5px] lg:text-[16.5px] leading-[1.4]">
+                Butacas móviles, agua, viento y sonido 360°. Consultá las películas y horarios de
+                hoy.
               </p>
             </div>
           </div>
 
-          <div className="h-full flex items-start justify-end shrink-0 pointer-events-none select-none">
-            <img
-              src={mascotCinema}
-              alt="Carpincho con anteojos 3D y pochoclos en Cine 4D"
-              className="h-[104%] w-auto max-w-none object-contain object-top"
-            />
+          <div className="absolute right-1 sm:right-6 lg:right-10 bottom-0 h-[92%] sm:h-[96%] flex items-end justify-end pointer-events-none select-none">
+            <div className="relative h-full flex items-end">
+              {/* Crisp unclipped rounded golden spark rays replacing the PNG's flat-cut top edge */}
+              <svg
+                viewBox="0 0 120 38"
+                fill="none"
+                aria-hidden="true"
+                className="absolute top-1.5 sm:top-2 left-1/2 -translate-x-1/2 w-[42%] h-auto z-10"
+              >
+                <path d="M18 32 L10 14 C8 10 13 7 16 11 L26 29 C28 33 20 36 18 32 Z" fill="#FABB0B" />
+                <path d="M44 27 L41 7 C40 3 47 2 48 6 L52 26 C53 30 45 31 44 27 Z" fill="#FABB0B" />
+                <path d="M70 27 L74 7 C75 3 82 4 81 8 L77 28 C76 32 69 31 70 27 Z" fill="#FABB0B" />
+                <path d="M94 31 L104 13 C106 9 112 12 110 16 L101 33 C99 37 92 35 94 31 Z" fill="#FABB0B" />
+              </svg>
+              <img
+                src={mascotCinema}
+                alt="Carpincho con anteojos 3D y pochoclos en Cine 4D"
+                style={{ clipPath: 'inset(15% 0 0 0)' }}
+                className="h-full w-auto object-contain object-bottom"
+              />
+            </div>
           </div>
+        </div>
+
+        {/* Clean Bottom Organic Wave Separator */}
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-[1px] left-0 right-0 w-full overflow-hidden leading-none pointer-events-none z-20"
+        >
+          <svg
+            viewBox="0 0 1440 58"
+            className="w-full h-[24px] sm:h-[36px] lg:h-[46px]"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,18 C220,54 480,56 760,26 C1030,-2 1260,16 1440,42 L1440,58 L0,58 Z"
+              className="fill-white dark:fill-puerto-purple transition-colors duration-300"
+            />
+          </svg>
         </div>
       </section>
 
-      {/* FEATURED CARTELERA SHOWCASE */}
-      <section className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-          <div className="flex items-center gap-2.5">
-            <YellowStarIcon className="w-8 h-8" />
+      {/* COMPACT FEATURED CARTELERA SHOWCASE */}
+      <section className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-6">
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <YellowStarIcon className="w-6 h-6 sm:w-7 sm:h-7" />
             <div>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-puerto-magenta dark:text-puerto-yellow">
-                Funciones de Hoy · 14:00 a 20:00 hs
+              <span className="block text-[10.5px] font-bold uppercase tracking-wider text-puerto-magenta dark:text-puerto-yellow">
+                Funciones de Hoy · 14 a 20 hs
               </span>
-              <h2 className="font-display text-[#1E1E1E] dark:text-white text-[26px] sm:text-[34px] leading-none">
+              <h2 className="font-display text-[#1E1E1E] dark:text-white text-[22px] sm:text-[30px] leading-none">
                 Cartelera Destacada
               </h2>
             </div>
           </div>
 
-          {/* Prev / Next Controls */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={handlePrevFeatured}
               aria-label="Película anterior"
-              className="w-10 h-10 rounded-full bg-white dark:bg-puerto-purple-card border border-puerto-purple/15 dark:border-white/20 text-puerto-purple dark:text-white flex items-center justify-center hover:bg-puerto-magenta hover:text-white transition-colors shadow-sm"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-puerto-purple-card border border-puerto-purple/15 dark:border-white/20 text-puerto-purple dark:text-white flex items-center justify-center hover:bg-puerto-magenta hover:text-white transition-colors shadow-sm"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
-            <span className="text-xs font-bold text-gray-500 dark:text-white/75 min-w-[44px] text-center">
-              {featuredIdx + 1} / {CINEMA_MOVIES.length}
+            <span className="text-xs font-bold text-gray-500 dark:text-white/75 min-w-[38px] text-center">
+              {safeFeaturedIdx + 1}/{movies.length}
             </span>
             <button
               type="button"
               onClick={handleNextFeatured}
               aria-label="Siguiente película"
-              className="w-10 h-10 rounded-full bg-white dark:bg-puerto-purple-card border border-puerto-purple/15 dark:border-white/20 text-puerto-purple dark:text-white flex items-center justify-center hover:bg-puerto-magenta hover:text-white transition-colors shadow-sm"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white dark:bg-puerto-purple-card border border-puerto-purple/15 dark:border-white/20 text-puerto-purple dark:text-white flex items-center justify-center hover:bg-puerto-magenta hover:text-white transition-colors shadow-sm"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
 
-        {/* Main Featured Movie Hero Card */}
-        <div className="overflow-hidden rounded-[28px] shadow-[0_14px_40px_rgba(94,30,116,0.1)] border border-puerto-purple/10 dark:border-white/15 bg-puerto-lavender dark:bg-puerto-purple-card">
+        {/* Featured Card — Compact Horizontal Side-by-Side even on Mobile! */}
+        <div className="overflow-hidden rounded-[22px] sm:rounded-[26px] shadow-[0_10px_30px_rgba(94,30,116,0.09)] border border-puerto-purple/10 dark:border-white/15 bg-puerto-lavender dark:bg-puerto-purple-card">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={featuredMovie.id}
-              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDir * 24 }}
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDir * 20 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDir * -24 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="grid grid-cols-1 md:grid-cols-12 items-stretch"
+              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: slideDir * -20 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="flex flex-row items-stretch"
             >
-              {/* Left Poster */}
-              <div className="md:col-span-4 lg:col-span-4 relative overflow-hidden bg-puerto-purple-deep max-h-[340px] md:max-h-none">
+              {/* Proportional Left Poster (116px on mobile, 210px tablet, 270px desktop) */}
+              <div className="w-[116px] sm:w-[205px] lg:w-[270px] shrink-0 relative overflow-hidden bg-puerto-purple-deep">
                 <img
-                  src={POSTER_MAP[featuredMovie.posterKey]}
+                  src={getPoster(featuredMovie)}
                   alt={featuredMovie.title}
                   className="w-full h-full object-cover object-top"
                 />
-                <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#2B0A38]/85 backdrop-blur-md text-puerto-yellow text-xs font-bold border border-white/15">
-                  ✨ {featuredMovie.effects}
+                <span className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-2.5 py-0.5 rounded-full bg-[#2B0A38]/90 text-puerto-yellow text-[10px] sm:text-xs font-bold border border-white/15">
+                  {featuredMovie.effects}
                 </span>
               </div>
 
-              {/* Right Movie Details & Interactive Showtimes */}
-              <div className="md:col-span-8 lg:col-span-8 p-6 sm:p-8 lg:p-11 flex flex-col justify-between">
+              {/* Compact Right Details */}
+              <div className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 flex flex-col justify-between">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <span className="px-3 py-1 rounded-full bg-puerto-purple text-white dark:bg-puerto-yellow dark:text-[#1E1E1E] text-xs font-bold">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1.5 sm:mb-2.5">
+                    <span className="px-2.5 py-0.5 rounded-full bg-puerto-purple text-white dark:bg-puerto-yellow dark:text-[#1E1E1E] text-[10px] sm:text-xs font-bold">
                       {featuredMovie.rating}
                     </span>
-                    <span className="px-3 py-1 rounded-full bg-white dark:bg-white/10 text-puerto-magenta dark:text-white text-xs font-semibold border border-puerto-purple/10 dark:border-white/15">
+                    <span className="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-white dark:bg-white/10 text-puerto-magenta dark:text-white text-xs font-semibold border border-puerto-purple/10 dark:border-white/15">
                       {featuredMovie.genreLabel}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-600 dark:text-white/80 ml-1">
-                      <Clock className="w-3.5 h-3.5 text-puerto-magenta dark:text-puerto-yellow" />
+                    <span className="inline-flex items-center gap-1 text-[10.5px] sm:text-xs font-semibold text-gray-600 dark:text-white/80">
+                      <Clock className="w-3 h-3 text-puerto-magenta dark:text-puerto-yellow" />
                       {featuredMovie.duration}
                     </span>
                   </div>
 
-                  <h3 className="font-display text-puerto-purple dark:text-white text-[28px] sm:text-[38px] lg:text-[44px] leading-[1.02]">
+                  <h3 className="font-display text-puerto-purple dark:text-white text-[18px] sm:text-[30px] lg:text-[38px] leading-[1.04]">
                     {featuredMovie.title}
                   </h3>
 
-                  <p className="mt-3 text-sm sm:text-[15.5px] text-gray-700 dark:text-white/90 leading-relaxed max-w-2xl">
+                  <p className="mt-1.5 sm:mt-2.5 text-xs sm:text-[14.5px] text-gray-700 dark:text-white/90 leading-relaxed line-clamp-2 sm:line-clamp-3 max-w-2xl">
                     {featuredMovie.synopsis}
                   </p>
 
-                  {/* Direct Interactive Showtime Selector */}
-                  <div className="mt-6">
-                    <span className="block text-xs font-bold uppercase tracking-wider text-puerto-purple dark:text-puerto-yellow mb-2.5">
-                      Tocá un horario para reservar tu pase QR:
+                  {/* Showtime Chips */}
+                  <div className="mt-3 sm:mt-5">
+                    <span className="hidden sm:block text-[11px] font-bold uppercase tracking-wider text-puerto-purple dark:text-puerto-yellow mb-2">
+                      Horarios de funciones de hoy:
                     </span>
-                    <div className="flex flex-wrap gap-2.5">
+                    <div className="flex flex-wrap gap-1.5 sm:gap-2">
                       {featuredMovie.showtimes.map((time) => (
                         <button
                           key={time}
                           type="button"
                           onClick={() => openMovieReservation(featuredMovie, time)}
-                          className="px-4 py-2 rounded-full bg-white dark:bg-puerto-purple hover:bg-puerto-magenta dark:hover:bg-puerto-yellow text-puerto-purple dark:text-white hover:text-white dark:hover:text-[#1E1E1E] border border-puerto-purple/15 dark:border-white/20 text-sm font-bold transition-all shadow-sm hover:scale-105"
+                          className="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full bg-white dark:bg-puerto-purple hover:bg-puerto-magenta dark:hover:bg-puerto-yellow text-puerto-purple dark:text-white hover:text-white dark:hover:text-[#1E1E1E] border border-puerto-purple/15 dark:border-white/20 text-[11px] sm:text-xs font-bold transition-all shadow-sm"
                         >
                           {time} hs
                         </button>
@@ -296,20 +324,19 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
                   </div>
                 </div>
 
-                <div className="mt-7 pt-5 border-t border-puerto-purple/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+                <div className="mt-3.5 sm:mt-6 pt-3 sm:pt-4 border-t border-puerto-purple/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => openMovieReservation(featuredMovie)}
-                    className="inline-flex items-center gap-2.5 bg-puerto-yellow hover:bg-[#ffca26] text-[#1E1E1E] font-bold text-sm sm:text-[15px] px-7 py-3.5 rounded-full shadow-[0_8px_22px_rgba(250,187,11,0.35)] transition-all hover:scale-[1.02]"
+                    className="inline-flex items-center gap-1.5 sm:gap-2 bg-puerto-yellow hover:bg-[#ffca26] text-[#1E1E1E] font-bold text-xs sm:text-sm px-4 sm:px-6 py-2 sm:py-2.5 rounded-full shadow-sm transition-transform hover:scale-[1.02]"
                   >
-                    <Ticket className="w-4 h-4 text-puerto-purple" />
-                    <span>Reservar pase digital</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <Film className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-puerto-purple" />
+                    <span>Ver ficha y horarios</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
 
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 dark:text-white/75">
-                    <Sparkles className="w-4 h-4 text-puerto-magenta dark:text-puerto-yellow" />
-                    Accesibilidad: {featuredMovie.accessibility}
+                  <span className="hidden md:inline-block text-xs font-semibold text-gray-600 dark:text-white/75">
+                    {featuredMovie.accessibility}
                   </span>
                 </div>
               </div>
@@ -317,33 +344,33 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
           </AnimatePresence>
         </div>
 
-        {/* All 5 Movies Thumbnail Strip Selector */}
+        {/* Compact Horizontal 5-Poster Thumbnail Selector */}
         <div
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          className="mt-5 flex sm:grid sm:grid-cols-5 gap-3 sm:gap-4 overflow-x-auto py-1.5 [&::-webkit-scrollbar]:hidden"
+          className="mt-3.5 flex sm:grid sm:grid-cols-5 gap-2.5 sm:gap-3.5 overflow-x-auto py-1 [&::-webkit-scrollbar]:hidden"
         >
-          {CINEMA_MOVIES.map((movie, idx) => {
-            const isSelected = idx === featuredIdx;
+          {movies.map((movie, idx) => {
+            const isSelected = idx === safeFeaturedIdx;
             return (
               <button
                 key={movie.id}
                 type="button"
                 onClick={() => selectFeaturedIndex(idx)}
                 aria-label={`Destacar ${movie.title}`}
-                className={`shrink-0 w-[120px] sm:w-full group rounded-2xl overflow-hidden text-left transition-all relative ${
+                className={`shrink-0 w-[82px] sm:w-full group rounded-xl sm:rounded-2xl overflow-hidden text-left transition-all relative ${
                   isSelected
-                    ? 'ring-4 ring-puerto-magenta dark:ring-puerto-yellow scale-[1.02] shadow-lg'
-                    : 'opacity-80 hover:opacity-100 hover:-translate-y-1 shadow-sm'
+                    ? 'ring-2 sm:ring-4 ring-puerto-magenta dark:ring-puerto-yellow scale-[1.02] shadow-md'
+                    : 'opacity-75 hover:opacity-100 shadow-sm'
                 }`}
               >
                 <img
-                  src={POSTER_MAP[movie.posterKey]}
+                  src={getPoster(movie)}
                   alt={movie.title}
                   loading="lazy"
-                  className="w-full aspect-[3/4] object-cover block"
+                  className="w-full h-[106px] sm:h-[150px] lg:h-[175px] object-cover object-top block"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2.5">
-                  <span className="block font-display text-white text-xs sm:text-sm leading-tight truncate">
+                <div className="hidden sm:block absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2">
+                  <span className="block font-display text-white text-xs leading-tight truncate">
                     {movie.title}
                   </span>
                 </div>
@@ -353,13 +380,13 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
         </div>
       </section>
 
-      {/* EXPLORADOR Y FILTROS DE FUNCIONES */}
-      <section className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2.5">
-            <SlidersHorizontal className="w-6 h-6 text-puerto-magenta dark:text-puerto-yellow" />
-            <h2 className="font-display text-[#1E1E1E] dark:text-white text-[24px] sm:text-[32px] leading-none">
-              Explorador de Funciones
+      {/* EXPLORADOR COMPACTO DE FUNCIONES */}
+      <section className="mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-2">
+        <div className="flex items-center justify-between gap-3 mb-3.5">
+          <div className="flex items-center gap-2">
+            <SlidersHorizontal className="w-5 h-5 text-puerto-magenta dark:text-puerto-yellow" />
+            <h2 className="font-display text-[#1E1E1E] dark:text-white text-[21px] sm:text-[28px] leading-none">
+              Todas las Funciones
             </h2>
           </div>
 
@@ -367,7 +394,7 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
             <button
               type="button"
               onClick={resetAllFilters}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-puerto-magenta dark:text-puerto-yellow hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-puerto-magenta dark:text-puerto-yellow hover:underline"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Limpiar filtros</span>
@@ -375,34 +402,54 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
           )}
         </div>
 
-        {/* Modern Filter Card */}
-        <div className="bg-white dark:bg-puerto-purple-card rounded-[24px] shadow-[0_8px_28px_rgba(94,30,116,0.06)] border border-puerto-purple/10 dark:border-white/15 p-4 sm:p-6 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            {/* Search Input */}
-            <div className="relative flex-1 flex items-center bg-puerto-blush/70 dark:bg-puerto-purple rounded-full border border-puerto-purple/10 dark:border-white/20 px-4 py-2.5">
-              <Search className="w-4 h-4 text-puerto-purple dark:text-puerto-yellow mr-2.5 shrink-0" />
-              <input
-                type="text"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Buscar película por título, género o trama..."
-                aria-label="Buscar película por título"
-                className="w-full bg-transparent text-sm text-[#1E1E1E] dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/55 focus:outline-none"
-              />
-              {searchText && (
-                <button
-                  type="button"
-                  onClick={() => setSearchText('')}
-                  aria-label="Borrar texto"
-                  className="p-1 text-gray-400 hover:text-puerto-magenta"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+        {/* Compact Filter Bar (Advanced dropdowns collapsible on mobile so cards appear immediately!) */}
+        <div className="bg-white dark:bg-puerto-purple-card rounded-[20px] shadow-[0_6px_22px_rgba(94,30,116,0.06)] border border-puerto-purple/10 dark:border-white/15 p-3.5 sm:p-5 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2 flex-1">
+              <div className="relative flex-1 flex items-center bg-puerto-blush dark:bg-puerto-purple rounded-full border border-puerto-purple/10 dark:border-white/20 px-3.5 py-2">
+                <Search className="w-4 h-4 text-puerto-purple dark:text-puerto-yellow mr-2 shrink-0" />
+                <input
+                  type="text"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Buscar película..."
+                  aria-label="Buscar película por título"
+                  className="w-full bg-transparent text-xs sm:text-sm text-[#1E1E1E] dark:text-white placeholder:text-gray-400 dark:placeholder:text-white/55 focus:outline-none"
+                />
+                {searchText && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Borrar texto"
+                    className="p-0.5 text-gray-400 hover:text-puerto-magenta"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Mobile Collapsible Advanced Filters Trigger */}
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters((prev) => !prev)}
+                aria-expanded={showMobileFilters}
+                className="md:hidden shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-puerto-purple/15 dark:border-white/20 bg-puerto-lavender dark:bg-puerto-purple text-puerto-purple dark:text-puerto-yellow text-xs font-bold"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Filtros{extraFiltersCount > 0 ? ` (${extraFiltersCount})` : ''}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${
+                    showMobileFilters ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
             </div>
 
-            {/* Genre Pills */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Horizontal Scrollable Genre Pills */}
+            <div
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              className="flex flex-nowrap items-center gap-1.5 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+            >
               {GENRE_FILTERS.map((genre) => {
                 const active = selectedGenre === genre;
                 return (
@@ -410,31 +457,35 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
                     key={genre}
                     type="button"
                     onClick={() => setSelectedGenre(genre)}
-                    className={`px-4 py-2 rounded-full text-xs sm:text-[13px] font-semibold transition-all ${
+                    className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                       active
                         ? 'bg-puerto-purple dark:bg-puerto-yellow text-white dark:text-[#1E1E1E] shadow-sm'
                         : 'bg-gray-50 dark:bg-puerto-purple text-[#2A2A2A] dark:text-white border border-gray-200 dark:border-white/20 hover:border-puerto-magenta'
                     }`}
                   >
-                    {genre === 'Todos' ? 'Todos los géneros' : genre}
+                    {genre === 'Todos' ? 'Todos' : genre}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Sensory Effects Pills + Dropdown Refinements */}
-          <div className="pt-3 border-t border-gray-100 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Dropdown Refinements — Always visible on md+, collapsible on mobile */}
+          <div
+            className={`${
+              showMobileFilters ? 'grid' : 'hidden md:grid'
+            } pt-2.5 border-t border-gray-100 dark:border-white/10 grid-cols-2 lg:grid-cols-4 gap-2.5`}
+          >
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1.5">
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1">
                 Franja horaria
               </label>
               <select
                 value={timeFilter}
                 onChange={(e) => setTimeFilter(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs sm:text-sm font-medium text-[#1E1E1E] dark:text-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
+                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs font-medium text-[#1E1E1E] dark:text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
               >
-                <option value="Todos">Todo el día (14 a 20 hs)</option>
+                <option value="Todos">Todo el día</option>
                 <option value="14:00 a 16:00 hs">14:00 a 16:00 hs</option>
                 <option value="16:00 a 18:00 hs">16:00 a 18:00 hs</option>
                 <option value="18:00 a 20:00 hs">18:00 a 20:00 hs</option>
@@ -442,32 +493,32 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1.5">
-                Efectos de Sala 4D
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1">
+                Efectos 4D
               </label>
               <select
                 value={effectFilter}
                 onChange={(e) => setEffectFilter(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs sm:text-sm font-medium text-[#1E1E1E] dark:text-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
+                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs font-medium text-[#1E1E1E] dark:text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
               >
                 {EFFECT_FILTERS.map((eff) => (
                   <option key={eff} value={eff}>
-                    {eff === 'Todos' ? 'Todos los efectos' : eff}
+                    {eff === 'Todos' ? 'Todos' : eff}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1.5">
-                Público y Accesibilidad
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1">
+                Accesibilidad
               </label>
               <select
                 value={accessFilter}
                 onChange={(e) => setAccessFilter(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs sm:text-sm font-medium text-[#1E1E1E] dark:text-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
+                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs font-medium text-[#1E1E1E] dark:text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
               >
-                <option value="Todas">Todas las funciones</option>
+                <option value="Todas">Todas</option>
                 <option value="Apto todo público">Apto todo público</option>
                 <option value="Subtitulada">Subtitulada</option>
                 <option value="Audio descriptivo">Audio descriptivo</option>
@@ -475,13 +526,13 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1.5">
-                Ordenar resultados
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-gray-500 dark:text-white/70 mb-1">
+                Ordenar por
               </label>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'cercano' | 'titulo' | 'duracion')}
-                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs sm:text-sm font-medium text-[#1E1E1E] dark:text-white px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
+                className="w-full rounded-xl border border-gray-200 dark:border-white/20 bg-gray-50 dark:bg-puerto-purple text-xs font-medium text-[#1E1E1E] dark:text-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-puerto-magenta"
               >
                 <option value="cercano">Próxima función</option>
                 <option value="titulo">Alfabético (A - Z)</option>
@@ -491,80 +542,73 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
           </div>
         </div>
 
-        {/* Filtered Results Grid */}
+        {/* COMPACT HORIZONTAL MOVIE CARDS — Minimal vertical height on Mobile & Desktop */}
         {filteredMovies.length === 0 ? (
-          <div className="mt-6 text-center py-12 px-4 rounded-[24px] bg-puerto-blush dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 space-y-3">
-            <Film className="w-10 h-10 text-puerto-magenta dark:text-puerto-yellow mx-auto" />
-            <p className="font-display text-xl text-puerto-purple dark:text-white">
+          <div className="mt-5 text-center py-10 px-4 rounded-[22px] bg-puerto-blush dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 space-y-2.5">
+            <Film className="w-8 h-8 text-puerto-magenta dark:text-puerto-yellow mx-auto" />
+            <p className="font-display text-lg text-puerto-purple dark:text-white">
               No encontramos funciones con esos filtros
             </p>
             <button
               type="button"
               onClick={resetAllFilters}
-              className="inline-flex items-center gap-1.5 bg-puerto-magenta text-white text-xs font-bold px-5 py-2.5 rounded-full"
+              className="inline-flex items-center gap-1.5 bg-puerto-magenta text-white text-xs font-bold px-4 py-2 rounded-full"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restablecer cartelera completa</span>
+              <span>Restablecer cartelera</span>
             </button>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
             {filteredMovies.map((movie) => (
               <article
                 key={movie.id}
-                className="group bg-white dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 rounded-[24px] p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-5 shadow-[0_6px_22px_rgba(94,30,116,0.06)] hover:shadow-[0_12px_30px_rgba(94,30,116,0.14)] transition-all"
+                className="group bg-white dark:bg-puerto-purple-card border border-puerto-purple/10 dark:border-white/15 rounded-[20px] p-3 sm:p-4 flex flex-row items-center gap-3.5 sm:gap-4 shadow-[0_4px_18px_rgba(94,30,116,0.06)] hover:shadow-[0_10px_26px_rgba(94,30,116,0.13)] transition-all"
               >
+                {/* Compact Thumbnail Poster (76px on mobile, 96px on desktop — never full-width stacked!) */}
                 <button
                   type="button"
                   onClick={() => openMovieReservation(movie)}
-                  className="w-full sm:w-32 aspect-[3/4] rounded-2xl overflow-hidden shrink-0 shadow-sm relative"
+                  className="w-[76px] sm:w-[96px] aspect-[2/3] rounded-xl overflow-hidden shrink-0 shadow-sm relative"
                 >
                   <img
-                    src={POSTER_MAP[movie.posterKey]}
+                    src={getPoster(movie)}
                     alt={movie.title}
                     loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   />
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#2B0A38]/85 text-puerto-yellow text-[10px] font-bold">
-                    {movie.effects}
-                  </span>
                 </button>
 
-                <div className="flex-1 min-w-0 space-y-2.5 w-full">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                      <span className="px-2.5 py-0.5 rounded-full bg-puerto-lavender dark:bg-white/10 text-puerto-purple dark:text-puerto-yellow text-[10.5px] font-bold">
-                        {movie.rating}
-                      </span>
-                      <span className="text-[11px] font-medium text-gray-500 dark:text-white/70">
-                        · {movie.duration}
-                      </span>
-                    </div>
-
-                    <h3 className="font-display text-puerto-purple dark:text-white text-xl sm:text-2xl leading-tight">
-                      {movie.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-gray-600 dark:text-white/80 line-clamp-2 leading-relaxed">
-                      {movie.synopsis}
-                    </p>
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-puerto-lavender dark:bg-white/10 text-puerto-purple dark:text-puerto-yellow text-[10px] font-bold">
+                      {movie.effects}
+                    </span>
+                    <span className="text-[11px] font-medium text-gray-500 dark:text-white/70 truncate">
+                      {movie.duration}
+                    </span>
                   </div>
 
-                  <div className="pt-1">
-                    <span className="block text-[10.5px] font-bold uppercase tracking-wider text-puerto-magenta dark:text-puerto-yellow mb-1.5">
-                      Elegí horario para reservar:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {movie.showtimes.map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => openMovieReservation(movie, t)}
-                          className="px-3 py-1 rounded-full bg-puerto-blush dark:bg-puerto-purple hover:bg-puerto-magenta dark:hover:bg-puerto-yellow text-puerto-purple dark:text-white hover:text-white dark:hover:text-[#1E1E1E] border border-puerto-purple/10 dark:border-white/15 text-xs font-bold transition-colors"
-                        >
-                          {t} hs
-                        </button>
-                      ))}
-                    </div>
+                  <h3 className="font-display text-puerto-purple dark:text-white text-[17px] sm:text-xl leading-tight truncate">
+                    {movie.title}
+                  </h3>
+
+                  <p className="text-[11px] sm:text-xs text-gray-500 dark:text-white/75 truncate">
+                    {movie.rating} · {movie.genreLabel}
+                  </p>
+
+                  {/* Compact Clickable Showtimes */}
+                  <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                    {movie.showtimes.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => openMovieReservation(movie, t)}
+                        className="px-2.5 py-1 rounded-full bg-puerto-blush dark:bg-puerto-purple hover:bg-puerto-magenta dark:hover:bg-puerto-yellow text-puerto-purple dark:text-white hover:text-white dark:hover:text-[#1E1E1E] border border-puerto-purple/10 dark:border-white/15 text-[11px] font-bold transition-colors"
+                      >
+                        {t} hs
+                      </button>
+                    ))}
                   </div>
                 </div>
               </article>
@@ -578,7 +622,7 @@ export function Cine4DPage({ onNavigate }: Cine4DPageProps) {
         key={activeMovie ? `${activeMovie.id}-${preselectedTime ?? ''}` : 'closed'}
         movie={activeMovie}
         initialTime={preselectedTime}
-        posterSrc={activeMovie ? POSTER_MAP[activeMovie.posterKey] : null}
+        posterSrc={activeMovie ? getPoster(activeMovie) : null}
         onClose={() => setActiveMovie(null)}
       />
     </div>

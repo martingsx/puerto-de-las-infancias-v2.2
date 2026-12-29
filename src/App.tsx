@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
+import { ClosedParkModal } from './components/ClosedParkModal';
 import { ExperiencesSection } from './components/ExperiencesSection';
 import { FamilyMagicBanner } from './components/FamilyMagicBanner';
 import { Footer } from './components/Footer';
@@ -8,19 +9,30 @@ import { InfoModal } from './components/InfoModal';
 import { Navbar } from './components/Navbar';
 import { NewsAndInfoSection } from './components/NewsAndInfoSection';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
-import { Cine4DPage } from './pages/Cine4DPage';
-import { MapaPage } from './pages/MapaPage';
+import { ParkDataProvider } from './context/ParkDataContext';
 import type { ActiveModalType, NavigateOptions, PageId } from './types';
 
-function getPageFromHash(): PageId {
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+const Cine4DPage = lazy(() =>
+  import('./pages/Cine4DPage').then((m) => ({ default: m.Cine4DPage }))
+);
+const MapaPage = lazy(() =>
+  import('./pages/MapaPage').then((m) => ({ default: m.MapaPage }))
+);
+
+function getPageFromLocation(): PageId {
+  const path = window.location.pathname.replace(/\/+$/, '');
   const hash = window.location.hash.replace('#', '').split('?')[0];
+  if (path === '/admin' || hash === 'admin') return 'admin';
   if (hash === 'mapa') return 'mapa';
   if (hash === 'cine4d') return 'cine4d';
   return 'home';
 }
 
 export function App() {
-  const [currentPage, setCurrentPage] = useState<PageId>(getPageFromHash);
+  const [currentPage, setCurrentPage] = useState<PageId>(getPageFromLocation);
   const [activeModal, setActiveModal] = useState<ActiveModalType>(null);
   const [initialMapPinId, setInitialMapPinId] = useState<string | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -32,9 +44,13 @@ export function App() {
   });
 
   useEffect(() => {
-    const onHashChange = () => setCurrentPage(getPageFromHash());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const syncFromUrl = () => setCurrentPage(getPageFromLocation());
+    window.addEventListener('hashchange', syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('hashchange', syncFromUrl);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
   }, []);
 
   useEffect(() => {
@@ -61,9 +77,15 @@ export function App() {
     setCurrentPage(page);
 
     if (page === 'home') {
-      history.replaceState(null, '', window.location.pathname);
+      history.replaceState(null, '', '/');
+    } else if (page === 'admin') {
+      history.replaceState(null, '', '/admin');
     } else {
-      window.location.hash = page;
+      if (window.location.pathname === '/admin') {
+        history.replaceState(null, '', `/#${page}`);
+      } else {
+        window.location.hash = page;
+      }
     }
 
     if (options?.sectionId) {
@@ -81,51 +103,65 @@ export function App() {
   const toggleTheme = () => setIsDark((prev) => !prev);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen flex flex-col bg-white dark:bg-puerto-purple text-[#1E1E1E] dark:text-white transition-colors duration-300">
-        <Navbar
-          currentPage={currentPage}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
-          onNavigate={navigate}
-          onOpenModal={setActiveModal}
-        />
+    <ParkDataProvider>
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen flex flex-col bg-white dark:bg-puerto-purple text-[#1E1E1E] dark:text-white transition-colors duration-300">
+          <Navbar
+            currentPage={currentPage}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onNavigate={navigate}
+            onOpenModal={setActiveModal}
+          />
 
-        <main className="flex-1">
-          {currentPage === 'home' && (
-            <>
-              <HeroSection onNavigate={navigate} onOpenModal={setActiveModal} />
-              <ExperiencesSection onNavigate={navigate} onOpenModal={setActiveModal} />
-              <FamilyMagicBanner onNavigate={navigate} onOpenModal={setActiveModal} />
-              <NewsAndInfoSection onNavigate={navigate} onOpenModal={setActiveModal} />
-            </>
-          )}
-          {currentPage === 'mapa' && (
-            <MapaPage
-              key={initialMapPinId ?? 'mapa-all'}
-              initialPinId={initialMapPinId}
-              onNavigate={navigate}
-              onOpenModal={setActiveModal}
-            />
-          )}
-          {currentPage === 'cine4d' && <Cine4DPage onNavigate={navigate} />}
-        </main>
+          <main className="flex-1">
+            {currentPage === 'home' && (
+              <>
+                <HeroSection onNavigate={navigate} onOpenModal={setActiveModal} />
+                <ExperiencesSection onNavigate={navigate} onOpenModal={setActiveModal} />
+                <FamilyMagicBanner onNavigate={navigate} onOpenModal={setActiveModal} />
+                <NewsAndInfoSection onNavigate={navigate} onOpenModal={setActiveModal} />
+              </>
+            )}
 
-        <Footer onNavigate={navigate} onOpenModal={setActiveModal} />
+            <Suspense
+              fallback={
+                <div className="py-24 text-center font-display text-xl text-puerto-purple dark:text-puerto-yellow">
+                  Cargando...
+                </div>
+              }
+            >
+              {currentPage === 'mapa' && (
+                <MapaPage
+                  key={initialMapPinId ?? 'mapa-all'}
+                  initialPinId={initialMapPinId}
+                  onNavigate={navigate}
+                  onOpenModal={setActiveModal}
+                />
+              )}
+              {currentPage === 'cine4d' && <Cine4DPage onNavigate={navigate} />}
+              {currentPage === 'admin' && <AdminPage onNavigate={navigate} />}
+            </Suspense>
+          </main>
 
-        <ScrollToTopButton />
+          <Footer onNavigate={navigate} onOpenModal={setActiveModal} />
 
-        <InfoModal
-          key={activeModal ?? 'closed'}
-          activeModal={activeModal}
-          onClose={() => setActiveModal(null)}
-          onNavigate={(page, options) => {
-            setActiveModal(null);
-            navigate(page, options);
-          }}
-        />
-      </div>
-    </MotionConfig>
+          <ScrollToTopButton />
+
+          <ClosedParkModal currentPage={currentPage} />
+
+          <InfoModal
+            key={activeModal ?? 'closed'}
+            activeModal={activeModal}
+            onClose={() => setActiveModal(null)}
+            onNavigate={(page, options) => {
+              setActiveModal(null);
+              navigate(page, options);
+            }}
+          />
+        </div>
+      </MotionConfig>
+    </ParkDataProvider>
   );
 }
 

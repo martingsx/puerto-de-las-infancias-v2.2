@@ -50,29 +50,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-
-/* Refined Holo Card iridescent sheen & specular glare */
-.holo-sheen {
-  background-image: linear-gradient(
-    var(--holo-angle, 115deg),
-    transparent 15%,
-    rgba(218, 15, 132, 0.28) 32%,
-    rgba(250, 187, 11, 0.3) 48%,
-    rgba(26, 163, 232, 0.28) 64%,
-    rgba(94, 30, 116, 0.28) 80%,
-    transparent 92%
-  );
-  background-size: 200% 200%;
-  background-position: var(--mx, 50%) var(--my, 50%);
-  mix-blend-mode: color-dodge;
-}
-
-.holo-glare {
-  background: radial-gradient(
-    circle at var(--mx, 50%) var(--my, 50%),
-    rgba(255, 255, 255, 0.45) 0%,
-    rgba(255, 255, 255, 0.12) 34%,
-    transparent 68%
-  );
-  mix-blend-mode: overlay;
-}

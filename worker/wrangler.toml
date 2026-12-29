@@ -1,0 +1,12 @@
+name = "puerto-infancias-api"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+[[kv_namespaces]]
+binding = "PARK_KV"
+# Reemplazá este valor por el "id" que te devuelve `npx wrangler kv namespace create PARK_KV`
+id = "9bfd8c986d9a47e68954676e0f0bdc3b"
+
+[vars]
+# En producción, reemplazá "*" por tu dominio final (ej: "https://puertodelasinfancias.com.ar")
+ALLOWED_ORIGIN = "*"
